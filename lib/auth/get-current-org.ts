@@ -75,3 +75,8 @@ export async function getCurrentOrg(): Promise<CurrentOrgContext> {
 export function canManageOrganization(role: Membership["role"]) {
   return role === "OWNER" || role === "ADMIN";
 }
+
+/** Can edit branches, departments and employee records. */
+export function canManagePeople(role: Membership["role"]) {
+  return canManageOrganization(role) || role === "HR_MANAGER";
+}

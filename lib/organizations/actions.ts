@@ -9,7 +9,8 @@ import {
 } from "@/lib/auth/get-current-org";
 import { requireSuperuser } from "@/lib/auth/superuser";
 import { withTenantContext } from "@/lib/db/tenant-context";
-import { countryTimezone } from "@/lib/organizations/constants";
+import { RuleError } from "@/lib/errors";
+import { countryLabel, countryTimezone } from "@/lib/organizations/constants";
 import { parseOrganizationDomains } from "@/lib/organizations/domains";
 import {
   createOrganizationSchema,
@@ -18,6 +19,7 @@ import {
   updateOrganizationSchema,
 } from "@/lib/organizations/schema";
 import { allocateUniqueSlug } from "@/lib/organizations/slug";
+import { lockStructure } from "@/lib/structure/service";
 
 export type OrganizationActionState = {
   error?: string;
@@ -114,6 +116,19 @@ export async function updateOrganization(
         parsed.data.countries
       );
 
+      await lockStructure(tx, organization.id);
+      const branch = await tx.branch.findFirst({
+        where: {
+          organizationId: organization.id,
+          country: { notIn: countries },
+        },
+      });
+      if (branch) {
+        throw new RuleError(
+          `${countryLabel(branch.country)} still has branches. Remove them before removing the country.`
+        );
+      }
+
       await tx.organizationDomain.deleteMany({
         where: { organizationId: organization.id },
       });
@@ -135,7 +150,8 @@ export async function updateOrganization(
         },
       });
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof RuleError) return { error: error.message };
     return { error: "Could not update the organization. Please try again." };
   }
 
