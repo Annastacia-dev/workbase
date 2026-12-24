@@ -26,6 +26,10 @@ export async function getOrganizationWithMembers(organizationId: string) {
       include: {
         domains: { orderBy: { domain: "asc" } },
         roles: { orderBy: ROLE_ORDER },
+        invitations: {
+          orderBy: { createdAt: "desc" },
+          include: { role: { select: { name: true } } },
+        },
         memberships: {
           orderBy: { createdAt: "asc" },
           include: { role: true, user: { select: { fullName: true, email: true } } },

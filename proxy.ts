@@ -1,7 +1,14 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/", "/login", "/signup"];
+const PUBLIC_PATHS = [
+  "/",
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/verify-email",
+];
 
 /**
  * Sends visitors without a session cookie to the login page. This only checks
@@ -10,7 +17,11 @@ const PUBLIC_PATHS = ["/", "/login", "/signup"];
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (PUBLIC_PATHS.includes(pathname) || getSessionCookie(request)) {
+  if (
+    PUBLIC_PATHS.includes(pathname) ||
+    pathname.startsWith("/invite/") ||
+    getSessionCookie(request)
+  ) {
     return NextResponse.next();
   }
 

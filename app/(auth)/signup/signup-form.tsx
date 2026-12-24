@@ -7,6 +7,7 @@ import Link from "next/link";
 
 import { signUp } from "@/lib/auth/actions";
 import { signupSchema, type SignupInput } from "@/lib/auth/schema";
+import { AuthCard } from "@/components/auth-card";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -29,6 +30,7 @@ import { Input } from "@/components/ui/input";
 export function SignupForm() {
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string>();
+  const [notice, setNotice] = useState<string>();
 
   const form = useForm<SignupInput>({
     resolver: zodResolver(signupSchema),
@@ -46,7 +48,18 @@ export function SignupForm() {
       if (result?.error) {
         setFormError(result.error);
       }
+      setNotice(result?.notice);
     });
+  }
+
+  if (notice) {
+    return (
+      <AuthCard
+        title="Check your email"
+        description={notice}
+        footer={{ href: "/login", label: "Go to sign in" }}
+      />
+    );
   }
 
   return (
@@ -54,7 +67,7 @@ export function SignupForm() {
       <CardHeader>
         <CardTitle>Create your Workbase account</CardTitle>
         <CardDescription>
-          Sign up first, then a Workbase admin adds you to your organization.
+          If your company already uses Workbase, ask them for an invitation instead.
         </CardDescription>
       </CardHeader>
       <CardContent>

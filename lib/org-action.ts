@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Permission, Prisma } from "@prisma/client";
+import type { Permission, Prisma, Role } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 
@@ -19,7 +19,8 @@ export async function runOrgChange<S extends z.ZodType, R>(
   change: (
     tx: Prisma.TransactionClient,
     organizationId: string,
-    input: z.output<S>
+    input: z.output<S>,
+    actor: { userId: string; role: Role }
   ) => Promise<R>
 ): Promise<OrgActionState & { result?: R }> {
   const { organization, role, user } = await getCurrentOrg();
@@ -34,7 +35,7 @@ export async function runOrgChange<S extends z.ZodType, R>(
 
   try {
     const result = await withTenantContext(user.id, (tx) =>
-      change(tx, organization.id, parsed.data)
+      change(tx, organization.id, parsed.data, { userId: user.id, role })
     );
     revalidatePath("/dashboard", "layout");
     return { result };

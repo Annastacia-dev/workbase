@@ -37,6 +37,8 @@ pnpm db:seed-superuser
 
 To try the app with sample data, run `pnpm db:seed-demo`. It adds "Savanna Foods Group (Demo)", a made-up company with branches, departments and employees in four countries. To see it, sign up, then have the platform admin add you to it as an owner.
 
+Emails go through [Resend](https://resend.com). Set `RESEND_API_KEY` and `EMAIL_FROM` to turn them on. Without them, invitation links are shown on screen to share by hand, nobody has to confirm their email, and password reset is unavailable (in development its link is printed in the terminal).
+
 Use `pnpm db:migrate` only when changing the schema in development.
 
 ```bash
@@ -50,10 +52,14 @@ pnpm dev
 | `/signup` | Email/password sign up |
 | `/login` | Sign in |
 | `/pending` | Shown until a platform admin adds the user to an organization |
+| `/invite/[token]` | Accept an invitation to an organization |
+| `/forgot-password`, `/reset-password` | Choose a new password from an emailed link |
+| `/verify-email` | Confirm an email address |
 | `/admin` | List organizations (superuser only) |
 | `/admin/organizations/new` | Create an organization |
 | `/admin/organizations/[organizationId]` | Add and remove members, change roles |
 | `/dashboard` | Tenant home |
+| `/dashboard/invitations` | Invite people and manage open invitations |
 | `/dashboard/settings/organization` | View/edit org (OWNER/ADMIN) |
 
 Employees, payroll, and leave are out of scope for this pass.

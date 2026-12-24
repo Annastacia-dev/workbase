@@ -15,5 +15,6 @@ export async function withTenantContext<T>(
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('app.current_user_id', ${userId}, true)`;
     return callback(tx);
-  });
+    // A change makes several round trips, which add up on a slow connection.
+  }, { maxWait: 10_000, timeout: 20_000 });
 }

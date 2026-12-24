@@ -27,8 +27,9 @@ async function main() {
         email: EMAIL,
         fullName: FULL_NAME,
         isSuperuser: true,
+        emailVerified: true,
       },
-      update: { isSuperuser: true, fullName: FULL_NAME },
+      update: { isSuperuser: true, emailVerified: true, fullName: FULL_NAME },
     });
 
     // An existing password is left unchanged.

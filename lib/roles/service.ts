@@ -11,7 +11,7 @@ type Tx = Prisma.TransactionClient;
 async function getEditableRole(tx: Tx, organizationId: string, id: string) {
   const role = await tx.role.findFirst({
     where: { id, organizationId },
-    include: { _count: { select: { memberships: true } } },
+    include: { _count: { select: { memberships: true, invitations: true } } },
   });
   if (!role) throw new RuleError("This role no longer exists.");
   if (role.isOwner) throw new RuleError("The owner role can’t be changed.");
@@ -47,6 +47,9 @@ export async function deleteRole(tx: Tx, organizationId: string, id: string) {
   const role = await getEditableRole(tx, organizationId, id);
   if (role._count.memberships > 0) {
     throw new RuleError("Give the people with this role another one first.");
+  }
+  if (role._count.invitations > 0) {
+    throw new RuleError("Cancel the invitations to this role first.");
   }
   await tx.role.delete({ where: { id } });
 }

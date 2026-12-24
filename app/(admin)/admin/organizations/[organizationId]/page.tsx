@@ -2,6 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import {
+  adminAddOrInviteAction,
+  adminCancelInvitationAction,
+  adminRenewInvitationAction,
+} from "@/lib/invitations/actions";
+import { invitationDetail } from "@/lib/invitations/queries";
 import { updateMemberRoleAction } from "@/lib/members/actions";
 import { getOrganizationWithMembers } from "@/lib/organizations/admin-queries";
 import {
@@ -9,8 +15,10 @@ import {
   countryLabel,
   structureLabel,
 } from "@/lib/organizations/constants";
-import { AddMemberForm } from "@/components/add-member-form";
+import { leastAccess } from "@/lib/roles/permissions";
 import { OrgAvatar } from "@/components/brand/org-avatar";
+import { InvitationRow } from "@/components/invitation-row";
+import { InviteForm } from "@/components/invite-form";
 import { MemberRow } from "@/components/member-row";
 import { PageHeader } from "@/components/page-header";
 import {
@@ -45,19 +53,10 @@ export default async function AdminOrganizationPage({
     notFound();
   }
 
-  const { memberships, roles } = organization;
+  const { invitations, memberships, roles } = organization;
   const hasOwner = memberships.some((member) => member.role.isOwner);
   const ownerRole = roles.find((role) => role.isOwner) ?? roles[0];
-  // Suggest the role with the least access.
-  const basicRole = roles
-    .filter((role) => !role.isOwner)
-    .reduce(
-      (least, role) =>
-        least.isOwner || role.permissions.length < least.permissions.length
-          ? role
-          : least,
-      ownerRole
-    );
+  const basicRole = leastAccess(roles) ?? ownerRole;
   const roleOptions = roles.map(({ id, name }) => ({ id, name }));
   const countries =
     organization.countries.length > 0
@@ -98,12 +97,13 @@ export default async function AdminOrganizationPage({
         <CardHeader>
           <CardTitle>Add a member</CardTitle>
           <CardDescription>
-            They need a Workbase account first. Each person can belong to one
-            organization.
+            Anyone with a Workbase account is added straight away. Everyone else
+            gets an invitation. Each person can belong to one organization.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <AddMemberForm
+          <InviteForm
+            action={adminAddOrInviteAction}
             organizationId={organization.id}
             roles={roleOptions}
             defaultRoleId={hasOwner ? basicRole.id : ownerRole.id}
@@ -111,6 +111,29 @@ export default async function AdminOrganizationPage({
           />
         </CardContent>
       </Card>
+
+      {invitations.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Open invitations</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y">
+              {invitations.map((invitation) => (
+                <InvitationRow
+                  key={invitation.id}
+                  id={invitation.id}
+                  organizationId={organization.id}
+                  email={invitation.email}
+                  detail={invitationDetail(invitation)}
+                  renewAction={adminRenewInvitationAction}
+                  cancelAction={adminCancelInvitationAction}
+                />
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>
