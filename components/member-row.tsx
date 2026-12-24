@@ -1,13 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { MembershipRole } from "@prisma/client";
 
-import {
-  removeMemberAction,
-  updateMemberRoleAction,
-} from "@/lib/members/actions";
-import { MEMBERSHIP_ROLES } from "@/lib/members/constants";
+import { removeMemberAction } from "@/lib/members/actions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,7 +26,10 @@ type MemberRowProps = {
   organizationId: string;
   organizationName: string;
   membershipId: string;
-  role: MembershipRole;
+  roleId: string;
+  roles: { id: string; name: string }[];
+  changeRoleAction: (values: unknown) => Promise<{ error?: string }>;
+  removable?: boolean;
   fullName: string;
   email: string;
 };
@@ -40,7 +38,10 @@ export function MemberRow({
   organizationId,
   organizationName,
   membershipId,
-  role,
+  roleId,
+  roles,
+  changeRoleAction,
+  removable = false,
   fullName,
   email,
 }: MemberRowProps) {
@@ -48,13 +49,13 @@ export function MemberRow({
   const [error, setError] = useState<string>();
   const [confirming, setConfirming] = useState(false);
 
-  function changeRole(nextRole: string) {
+  function changeRole(nextRoleId: string) {
     setError(undefined);
     startTransition(async () => {
-      const result = await updateMemberRoleAction({
+      const result = await changeRoleAction({
         organizationId,
         membershipId,
-        role: nextRole,
+        roleId: nextRoleId,
       });
       setError(result.error);
     });
@@ -76,47 +77,49 @@ export function MemberRow({
           <p className="truncate text-sm font-medium">{fullName}</p>
           <p className="truncate text-sm text-muted-foreground">{email}</p>
         </div>
-        <Select value={role} onValueChange={changeRole} disabled={pending}>
-          <SelectTrigger className="w-36" aria-label={`Role for ${fullName}`}>
+        <Select value={roleId} onValueChange={changeRole} disabled={pending}>
+          <SelectTrigger className="w-44" aria-label={`Role for ${fullName}`}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {MEMBERSHIP_ROLES.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
+            {roles.map((item) => (
+              <SelectItem key={item.id} value={item.id}>
+                {item.name}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        <Dialog open={confirming} onOpenChange={setConfirming}>
-          <DialogTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={pending}
-              aria-label={`Remove ${fullName}`}
-            >
-              Remove
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Remove {fullName}?</DialogTitle>
-              <DialogDescription>
-                They will lose access to {organizationName}. Their account stays
-                active, so you can add them again later.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline">Cancel</Button>
-              </DialogClose>
-              <Button variant="destructive" onClick={remove} disabled={pending}>
-                {pending ? "Removing…" : "Remove member"}
+        {removable ? (
+          <Dialog open={confirming} onOpenChange={setConfirming}>
+            <DialogTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={pending}
+                aria-label={`Remove ${fullName}`}
+              >
+                Remove
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Remove {fullName}?</DialogTitle>
+                <DialogDescription>
+                  They will lose access to {organizationName}. Their account stays
+                  active, so you can add them again later.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="outline">Cancel</Button>
+                </DialogClose>
+                <Button variant="destructive" onClick={remove} disabled={pending}>
+                  {pending ? "Removing…" : "Remove member"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        ) : null}
       </div>
       {error ? (
         <p role="alert" className="text-sm text-destructive">

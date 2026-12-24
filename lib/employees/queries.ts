@@ -2,9 +2,10 @@ import "server-only";
 
 import type { EmploymentType, Prisma } from "@prisma/client";
 
-import { canManagePeople, getCurrentOrg } from "@/lib/auth/get-current-org";
+import { getCurrentOrg } from "@/lib/auth/get-current-org";
 import { prisma } from "@/lib/db/prisma";
 import { EMPLOYMENT_TYPES } from "@/lib/employees/constants";
+import { can } from "@/lib/roles/permissions";
 import { pathTo } from "@/lib/structure/tree";
 
 const PAGE_SIZE = 25;
@@ -20,16 +21,17 @@ export type EmployeeFilters = {
 
 export async function listEmployees(filters: EmployeeFilters) {
   const { organization, role } = await getCurrentOrg();
-  const canManage = canManagePeople(role);
+  const canManage = can(role, "MANAGE_EMPLOYEES");
+  const canSeeDetails = can(role, "VIEW_EMPLOYEE_DETAILS");
   const q = filters.q?.trim();
   const type = EMPLOYMENT_TYPES.find((item) => item.value === filters.type);
   const contains = { contains: q, mode: "insensitive" } as const;
 
   const where: Prisma.EmployeeWhereInput = {
     organizationId: organization.id,
-    status: canManage && filters.left ? "LEFT" : { not: "LEFT" },
+    status: canSeeDetails && filters.left ? "LEFT" : { not: "LEFT" },
     ...(filters.branch ? { department: { branchId: filters.branch } } : {}),
-    ...(canManage && type ? { type: type.value as EmploymentType } : {}),
+    ...(canSeeDetails && type ? { type: type.value as EmploymentType } : {}),
     ...(q
       ? {
           OR: [
@@ -59,18 +61,19 @@ export async function listEmployees(filters: EmployeeFilters) {
       select: { id: true, name: true },
     }),
   ]);
-  return { employees, branches, total, page, pages, canManage };
+  return { employees, branches, total, page, pages, canManage, canSeeDetails };
 }
 
 export async function getEmployee(id: string) {
   const { organization, role } = await getCurrentOrg();
-  const canManage = canManagePeople(role);
+  const canManage = can(role, "MANAGE_EMPLOYEES");
+  const canSeeDetails = can(role, "VIEW_EMPLOYEE_DETAILS");
   const current = { status: { not: "LEFT" } } as const;
   const employee = await prisma.employee.findFirst({
     where: {
       id,
       organizationId: organization.id,
-      ...(canManage ? {} : current),
+      ...(canSeeDetails ? {} : current),
     },
     include: {
       department: { include: { branch: true } },
@@ -98,6 +101,7 @@ export async function getEmployee(id: string) {
   return {
     employee,
     canManage,
+    canSeeDetails,
     managers: pathTo(byId(people), employee.managerId, (p) => p.managerId),
     departmentPath: pathTo(
       byId(departments),

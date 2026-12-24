@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 
-import {
-  canManageOrganization,
-  getCurrentOrg,
-} from "@/lib/auth/get-current-org";
+import { getCurrentOrg } from "@/lib/auth/get-current-org";
+import { can } from "@/lib/roles/permissions";
 import { PageHeader } from "@/components/page-header";
 import {
   Card,
@@ -21,7 +19,7 @@ export const metadata: Metadata = {
 
 export default async function OrganizationSettingsPage() {
   const { organization, role } = await getCurrentOrg();
-  const canEdit = canManageOrganization(role);
+  const canEdit = can(role, "MANAGE_ORGANIZATION");
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
@@ -35,7 +33,7 @@ export default async function OrganizationSettingsPage() {
           <CardDescription>
             {canEdit
               ? "Keep your company profile up to date."
-              : "Only owners and admins can edit these details."}
+              : "Your role can see these details but not edit them."}
           </CardDescription>
         </CardHeader>
         <CardContent>

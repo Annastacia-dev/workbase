@@ -27,7 +27,8 @@ export default async function EmployeePage({
   const result = await getEmployee(employeeId);
   if (!result) notFound();
 
-  const { employee, canManage, managers, departmentPath } = result;
+  const { employee, canManage, canSeeDetails, managers, departmentPath } =
+    result;
   const { branch } = employee.department;
   const details: [string, string][] = [
     ["Department", departmentPath.map((item) => item.name).join(" › ")],
@@ -37,8 +38,7 @@ export default async function EmployeePage({
   if (employee.leads.length > 0) {
     details.push(["Leads", employee.leads.map((item) => item.name).join(", ")]);
   }
-  // Contract terms and personal details are for people managers only.
-  if (canManage) {
+  if (canSeeDetails) {
     details.push(
       ["Phone", employee.phone ?? "Not set"],
       ["Employee number", employee.employeeNumber],

@@ -2,11 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { MembershipRole } from "@prisma/client";
 import { useForm } from "react-hook-form";
 
 import { addMemberAction } from "@/lib/members/actions";
-import { MEMBERSHIP_ROLES } from "@/lib/members/constants";
 import {
   addMemberFormSchema,
   type AddMemberFormInput,
@@ -31,12 +29,17 @@ import {
 
 type AddMemberFormProps = {
   organizationId: string;
-  defaultRole: MembershipRole;
+  roles: { id: string; name: string }[];
+  defaultRoleId: string;
+  /** The role to preselect again after someone is added. */
+  nextRoleId: string;
 };
 
 export function AddMemberForm({
   organizationId,
-  defaultRole,
+  roles,
+  defaultRoleId,
+  nextRoleId,
 }: AddMemberFormProps) {
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string>();
@@ -44,7 +47,7 @@ export function AddMemberForm({
 
   const form = useForm<AddMemberFormInput>({
     resolver: zodResolver(addMemberFormSchema),
-    defaultValues: { email: "", role: defaultRole },
+    defaultValues: { email: "", roleId: defaultRoleId },
   });
 
   function onSubmit(values: AddMemberFormInput) {
@@ -57,7 +60,7 @@ export function AddMemberForm({
         return;
       }
       setFormSuccess(`Added ${values.email}.`);
-      form.reset({ email: "", role: "EMPLOYEE" });
+      form.reset({ email: "", roleId: nextRoleId });
     });
   }
 
@@ -85,7 +88,7 @@ export function AddMemberForm({
           />
           <FormField
             control={form.control}
-            name="role"
+            name="roleId"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Role</FormLabel>
@@ -96,9 +99,9 @@ export function AddMemberForm({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {MEMBERSHIP_ROLES.map((role) => (
-                      <SelectItem key={role.value} value={role.value}>
-                        {role.label}
+                    {roles.map((role) => (
+                      <SelectItem key={role.id} value={role.id}>
+                        {role.name}
                       </SelectItem>
                     ))}
                   </SelectContent>

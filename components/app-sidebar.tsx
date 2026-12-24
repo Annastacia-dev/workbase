@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   MapPin,
   Network,
+  ShieldCheck,
   Users,
 } from "lucide-react";
 
@@ -34,9 +35,14 @@ const PEOPLE_LINKS = [
 type AppSidebarProps = {
   organizationName: string;
   userEmail: string | null;
+  isOwner: boolean;
 };
 
-export function AppSidebar({ organizationName, userEmail }: AppSidebarProps) {
+export function AppSidebar({
+  organizationName,
+  userEmail,
+  isOwner,
+}: AppSidebarProps) {
   const pathname = usePathname();
 
   return (
@@ -84,7 +90,7 @@ export function AppSidebar({ organizationName, userEmail }: AppSidebarProps) {
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
-                  isActive={pathname.startsWith("/dashboard/settings")}
+                  isActive={pathname.startsWith("/dashboard/settings/organization")}
                 >
                   <Link href="/dashboard/settings/organization">
                     <Building2 />
@@ -92,6 +98,19 @@ export function AppSidebar({ organizationName, userEmail }: AppSidebarProps) {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+              {isOwner ? (
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname.startsWith("/dashboard/settings/roles")}
+                  >
+                    <Link href="/dashboard/settings/roles">
+                      <ShieldCheck />
+                      <span>Roles</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ) : null}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

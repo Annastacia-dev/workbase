@@ -2,17 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Banknote, CalendarDays } from "lucide-react";
 
-import {
-  canManageOrganization,
-  canManagePeople,
-  getCurrentOrg,
-} from "@/lib/auth/get-current-org";
+import { getCurrentOrg } from "@/lib/auth/get-current-org";
 import { EMPLOYMENT_TYPES } from "@/lib/employees/constants";
-import { membershipRoleLabel } from "@/lib/members/constants";
 import {
   companyTypeLabel,
   countryLabel,
 } from "@/lib/organizations/constants";
+import { can } from "@/lib/roles/permissions";
 import { getPeopleSummary } from "@/lib/structure/queries";
 import { OrgAvatar } from "@/components/brand/org-avatar";
 import { PageHeader } from "@/components/page-header";
@@ -64,7 +60,7 @@ export default async function DashboardPage() {
       : [organization.country];
 
   const details = [
-    { label: "Your role", value: membershipRoleLabel(role) },
+    { label: "Your role", value: role.name },
     {
       label: "Company type",
       value: organization.companyType
@@ -100,7 +96,7 @@ export default async function DashboardPage() {
             </div>
           ))}
         </dl>
-        {canManagePeople(role) && summary.employees > 0 ? (
+        {can(role, "VIEW_EMPLOYEE_DETAILS") && summary.employees > 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">
             {EMPLOYMENT_TYPES.map(
               (type) =>
@@ -116,7 +112,7 @@ export default async function DashboardPage() {
             <OrgAvatar name={organization.name} />
             <CardTitle>{organization.name}</CardTitle>
           </div>
-          {canManageOrganization(role) ? (
+          {can(role, "MANAGE_ORGANIZATION") ? (
             <CardAction>
               <Button asChild variant="outline" size="sm">
                 <Link href="/dashboard/settings/organization">

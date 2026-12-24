@@ -4,12 +4,13 @@ import { redirect } from "next/navigation";
 
 import { employeeSchema } from "@/lib/employees/schema";
 import { saveEmployee } from "@/lib/employees/service";
-import { runPeopleChange, type PeopleActionState } from "@/lib/people-action";
+import { runOrgChange, type OrgActionState } from "@/lib/org-action";
 
 export async function saveEmployeeAction(
   values: unknown
-): Promise<PeopleActionState> {
-  const { error, result } = await runPeopleChange(
+): Promise<OrgActionState> {
+  const { error, result } = await runOrgChange(
+    "MANAGE_EMPLOYEES",
     employeeSchema,
     values,
     saveEmployee

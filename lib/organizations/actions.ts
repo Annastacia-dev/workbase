@@ -3,10 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import {
-  canManageOrganization,
-  getCurrentOrg,
-} from "@/lib/auth/get-current-org";
+import { getCurrentOrg } from "@/lib/auth/get-current-org";
 import { requireSuperuser } from "@/lib/auth/superuser";
 import { withTenantContext } from "@/lib/db/tenant-context";
 import { RuleError } from "@/lib/errors";
@@ -19,6 +16,7 @@ import {
   updateOrganizationSchema,
 } from "@/lib/organizations/schema";
 import { allocateUniqueSlug } from "@/lib/organizations/slug";
+import { can, DEFAULT_ROLES } from "@/lib/roles/permissions";
 import { lockStructure } from "@/lib/structure/service";
 
 export type OrganizationActionState = {
@@ -67,6 +65,7 @@ export async function createOrganization(
           country: parsed.data.country,
           countries,
           timezone: countryTimezone(parsed.data.country),
+          roles: { create: DEFAULT_ROLES },
           domains: {
             create: domains.domains.map((domain) => ({ domain })),
           },
@@ -88,8 +87,8 @@ export async function updateOrganization(
 ): Promise<OrganizationActionState> {
   const { organization, role, user } = await getCurrentOrg();
 
-  if (!canManageOrganization(role)) {
-    return { error: "Only owners and admins can update organization settings." };
+  if (!can(role, "MANAGE_ORGANIZATION")) {
+    return { error: "Your role doesn’t allow this change." };
   }
 
   const parsed = updateOrganizationSchema.safeParse(values);

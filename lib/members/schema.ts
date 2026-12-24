@@ -1,19 +1,12 @@
 import { z } from "zod";
 
-export const membershipRoleSchema = z.enum([
-  "OWNER",
-  "ADMIN",
-  "HR_MANAGER",
-  "EMPLOYEE",
-]);
-
 export const addMemberFormSchema = z.object({
   email: z
     .string()
     .trim()
     .toLowerCase()
     .pipe(z.email("Enter a valid email.")),
-  role: membershipRoleSchema,
+  roleId: z.string().min(1, "Choose a role."),
 });
 
 const organizationId = z.string().min(1);
@@ -24,7 +17,7 @@ export const addMemberSchema = addMemberFormSchema.extend({ organizationId });
 export const updateMemberRoleSchema = z.object({
   organizationId,
   membershipId,
-  role: membershipRoleSchema,
+  roleId: z.string().min(1, "Choose a role."),
 });
 
 export const removeMemberSchema = z.object({ organizationId, membershipId });

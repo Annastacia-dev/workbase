@@ -13,6 +13,11 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
   },
+  session: {
+    // For sign-up and "Remember me". Without it, a sign-in session ends when
+    // the browser closes, or after a day.
+    expiresIn: 60 * 60 * 24 * 30,
+  },
   user: {
     fields: { name: "fullName" },
   },

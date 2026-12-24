@@ -1,17 +1,19 @@
 import "server-only";
 
-import type { Prisma } from "@prisma/client";
+import type { Permission, Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 
-import { canManagePeople, getCurrentOrg } from "@/lib/auth/get-current-org";
+import { getCurrentOrg } from "@/lib/auth/get-current-org";
 import { withTenantContext } from "@/lib/db/tenant-context";
 import { RuleError } from "@/lib/errors";
+import { can } from "@/lib/roles/permissions";
 
-export type PeopleActionState = { error?: string };
+export type OrgActionState = { error?: string };
 
 /** Checks permission and input, then runs a change in the caller's organization. */
-export async function runPeopleChange<S extends z.ZodType, R>(
+export async function runOrgChange<S extends z.ZodType, R>(
+  requires: Permission | "OWNER",
   schema: S,
   values: unknown,
   change: (
@@ -19,10 +21,11 @@ export async function runPeopleChange<S extends z.ZodType, R>(
     organizationId: string,
     input: z.output<S>
   ) => Promise<R>
-): Promise<PeopleActionState & { result?: R }> {
+): Promise<OrgActionState & { result?: R }> {
   const { organization, role, user } = await getCurrentOrg();
-  if (!canManagePeople(role)) {
-    return { error: "Only owners, admins and HR managers can make changes." };
+  const allowed = requires === "OWNER" ? role.isOwner : can(role, requires);
+  if (!allowed) {
+    return { error: "Your role doesn’t allow this change." };
   }
   const parsed = schema.safeParse(values);
   if (!parsed.success) {
@@ -37,7 +40,7 @@ export async function runPeopleChange<S extends z.ZodType, R>(
     return { result };
   } catch (error) {
     if (error instanceof RuleError) return { error: error.message };
-    console.error("People change failed", error);
+    console.error("Organization change failed", error);
     return { error: "Something went wrong. Please try again." };
   }
 }

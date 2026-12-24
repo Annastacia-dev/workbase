@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { canManagePeople, getCurrentOrg } from "@/lib/auth/get-current-org";
+import { getCurrentOrg } from "@/lib/auth/get-current-org";
+import { can } from "@/lib/roles/permissions";
 import { getDepartmentOptions, getPeopleOptions } from "@/lib/structure/queries";
 import { PageHeader } from "@/components/page-header";
 import { EmployeeForm } from "@/components/people/employee-form";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Add employee" };
 
 export default async function NewEmployeePage() {
   const { role } = await getCurrentOrg();
-  if (!canManagePeople(role)) redirect("/dashboard/employees");
+  if (!can(role, "MANAGE_EMPLOYEES")) redirect("/dashboard/employees");
 
   const [{ groups }, people] = await Promise.all([
     getDepartmentOptions(),

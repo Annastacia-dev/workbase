@@ -1,7 +1,9 @@
 /**
  * Creates "Savanna Foods Group", a made-up company in four countries, with
  * branches, nested departments, employees and reporting lines.
- * It never touches existing data, and stops if the demo is already there.
+ * Some employees are also members, with no password, so nobody can sign in as
+ * them. Existing data is never changed: running it again only adds members
+ * that are missing.
  */
 import { randomUUID } from "node:crypto";
 import {
@@ -11,6 +13,8 @@ import {
   type EmploymentType,
   type Prisma,
 } from "@prisma/client";
+
+import { DEFAULT_ROLES } from "../lib/roles/permissions";
 
 const SLUG = "savanna-foods-group-demo";
 const DOMAIN = "savannafoods.example";
@@ -385,6 +389,36 @@ const OFFICES: Office[] = [
   },
 ];
 
+const ROLES: typeof DEFAULT_ROLES = [
+  ...DEFAULT_ROLES,
+  {
+    name: "Country manager",
+    permissions: ["MANAGE_EMPLOYEES", "VIEW_EMPLOYEE_DETAILS"],
+  },
+  { name: "Finance", permissions: ["VIEW_EMPLOYEE_DETAILS"] },
+];
+
+/** Employees who also belong to the organization's Workbase account. */
+const MEMBERS: Record<string, string> = {
+  [CEO]: "Owner",
+  [COO]: "Admin",
+  "Peter Kimani": "Admin",
+  [CHRO]: "HR manager",
+  "Beatrice Nduta": "HR manager",
+  "Doreen Namugga": "HR manager",
+  "Funke Adeyemi": "HR manager",
+  [CFO]: "Finance",
+  "Joseph Kiprono": "Country manager",
+  "Robert Ssemakula": "Country manager",
+  "Neema Mushi": "Country manager",
+  "Adebayo Ogunleye": "Country manager",
+  "Linda Atieno": "Employee",
+  "Ngozi Eze": "Employee",
+};
+
+const emailFor = (name: string) =>
+  `${name.toLowerCase().replace(/ /g, ".")}@${DOMAIN}`;
+
 const day = (offset: number) => {
   const date = new Date();
   date.setUTCHours(0, 0, 0, 0);
@@ -454,10 +488,7 @@ function buildRows(organizationId: string) {
       dottedManagerId: idOf(person.dotted),
       employeeNumber: `EMP-${String(index + 1).padStart(4, "0")}`,
       fullName: person.name,
-      email:
-        type === "CASUAL"
-          ? null
-          : `${person.name.toLowerCase().replace(/ /g, ".")}@${DOMAIN}`,
+      email: type === "CASUAL" ? null : emailFor(person.name),
       jobTitle: person.title,
       type,
       status: person.status ?? "ACTIVE",
@@ -484,12 +515,55 @@ const prisma = new PrismaClient({
   },
 });
 
+async function addMembers(organizationId: string) {
+  await prisma.role.createMany({
+    data: ROLES.map((role) => ({ ...role, organizationId })),
+    skipDuplicates: true,
+  });
+  const roles = await prisma.role.findMany({ where: { organizationId } });
+  const roleIdFor = (name: string) => {
+    const role = roles.find((item) => item.name === name);
+    if (!role) throw new Error(`The demo has no role called ${name}.`);
+    return role.id;
+  };
+
+  const emails = Object.keys(MEMBERS).map(emailFor);
+  const taken = await prisma.user.findMany({
+    where: { email: { in: emails } },
+    select: { email: true },
+  });
+  // Skip existing accounts: anyone could have signed up with a demo email, and
+  // this must not hand them a role.
+  const missing = Object.entries(MEMBERS)
+    .filter(([name]) => !taken.some((user) => user.email === emailFor(name)))
+    .map(([name, role]) => ({ id: randomUUID(), name, role }));
+
+  await prisma.$transaction([
+    prisma.user.createMany({
+      data: missing.map(({ id, name }) => ({
+        id,
+        fullName: name,
+        email: emailFor(name),
+      })),
+    }),
+    prisma.membership.createMany({
+      data: missing.map(({ id, role }) => ({
+        userId: id,
+        organizationId,
+        roleId: roleIdFor(role),
+      })),
+    }),
+  ]);
+  console.log(`Added ${missing.length} members.`);
+}
+
 async function main() {
   const existing = await prisma.organization.findUnique({
     where: { slug: SLUG },
   });
   if (existing) {
-    console.log("The demo organization is already there. Nothing changed.");
+    console.log("The demo organization is already there.");
+    await addMembers(existing.id);
     return;
   }
 
@@ -529,6 +603,7 @@ async function main() {
   console.log(
     `Created Savanna Foods Group (Demo): ${branches.length} branches, ${departments.length} departments, ${employees.length} employees.`
   );
+  await addMembers(organizationId);
 }
 
 main()

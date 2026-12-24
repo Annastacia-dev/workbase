@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { updateMemberRoleAction } from "@/lib/members/actions";
 import { getOrganizationWithMembers } from "@/lib/organizations/admin-queries";
 import {
   companyTypeLabel,
@@ -44,8 +45,20 @@ export default async function AdminOrganizationPage({
     notFound();
   }
 
-  const { memberships } = organization;
-  const hasOwner = memberships.some((member) => member.role === "OWNER");
+  const { memberships, roles } = organization;
+  const hasOwner = memberships.some((member) => member.role.isOwner);
+  const ownerRole = roles.find((role) => role.isOwner) ?? roles[0];
+  // Suggest the role with the least access.
+  const basicRole = roles
+    .filter((role) => !role.isOwner)
+    .reduce(
+      (least, role) =>
+        least.isOwner || role.permissions.length < least.permissions.length
+          ? role
+          : least,
+      ownerRole
+    );
+  const roleOptions = roles.map(({ id, name }) => ({ id, name }));
   const countries =
     organization.countries.length > 0
       ? organization.countries
@@ -92,7 +105,9 @@ export default async function AdminOrganizationPage({
         <CardContent>
           <AddMemberForm
             organizationId={organization.id}
-            defaultRole={hasOwner ? "EMPLOYEE" : "OWNER"}
+            roles={roleOptions}
+            defaultRoleId={hasOwner ? basicRole.id : ownerRole.id}
+            nextRoleId={basicRole.id}
           />
         </CardContent>
       </Card>
@@ -102,7 +117,7 @@ export default async function AdminOrganizationPage({
           <CardTitle>Members</CardTitle>
           <CardDescription>
             {hasOwner
-              ? "Owners and admins can edit organization settings."
+              ? "Owners choose what each role can do from their own settings."
               : "This organization has no owner yet. Add one so they can manage its settings."}
           </CardDescription>
         </CardHeader>
@@ -115,7 +130,10 @@ export default async function AdminOrganizationPage({
                   organizationId={organization.id}
                   organizationName={organization.name}
                   membershipId={member.id}
-                  role={member.role}
+                  roleId={member.roleId}
+                  roles={roleOptions}
+                  changeRoleAction={updateMemberRoleAction}
+                  removable
                   fullName={member.user.fullName}
                   email={member.user.email}
                 />

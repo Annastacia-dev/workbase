@@ -1,6 +1,6 @@
 "use server";
 
-import { runPeopleChange, type PeopleActionState } from "@/lib/people-action";
+import { runOrgChange, type OrgActionState } from "@/lib/org-action";
 import { branchSchema, departmentSchema, idSchema } from "@/lib/structure/schema";
 import {
   deleteBranch,
@@ -11,28 +11,33 @@ import {
 
 export async function saveBranchAction(
   values: unknown
-): Promise<PeopleActionState> {
-  return runPeopleChange(branchSchema, values, saveBranch);
+): Promise<OrgActionState> {
+  return runOrgChange("MANAGE_STRUCTURE", branchSchema, values, saveBranch);
 }
 
 export async function deleteBranchAction(
   values: unknown
-): Promise<PeopleActionState> {
-  return runPeopleChange(idSchema, values, (tx, org, { id }) =>
+): Promise<OrgActionState> {
+  return runOrgChange("MANAGE_STRUCTURE", idSchema, values, (tx, org, { id }) =>
     deleteBranch(tx, org, id)
   );
 }
 
 export async function saveDepartmentAction(
   values: unknown
-): Promise<PeopleActionState> {
-  return runPeopleChange(departmentSchema, values, saveDepartment);
+): Promise<OrgActionState> {
+  return runOrgChange(
+    "MANAGE_STRUCTURE",
+    departmentSchema,
+    values,
+    saveDepartment
+  );
 }
 
 export async function deleteDepartmentAction(
   values: unknown
-): Promise<PeopleActionState> {
-  return runPeopleChange(idSchema, values, (tx, org, { id }) =>
+): Promise<OrgActionState> {
+  return runOrgChange("MANAGE_STRUCTURE", idSchema, values, (tx, org, { id }) =>
     deleteDepartment(tx, org, id)
   );
 }
