@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Prisma } from "@prisma/client";
 
+import { lock } from "@/lib/db/lock";
 import type {
   AddMemberInput,
   RemoveMemberInput,
@@ -10,11 +11,6 @@ import type {
 
 /** A rule violation whose message is safe to show to the user. */
 export class MemberError extends Error {}
-
-/** Serializes concurrent changes to the same user or organization. */
-async function lock(tx: Prisma.TransactionClient, key: string) {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
-}
 
 async function getMembership(
   tx: Prisma.TransactionClient,

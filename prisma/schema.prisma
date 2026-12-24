@@ -116,22 +116,25 @@ model Verification {
 }
 
 model Organization {
-  id               String                 @id @default(cuid())
+  id               String                @id @default(cuid())
   name             String
-  slug             String                 @unique
+  slug             String                @unique
   industry         String?
   size             OrganizationSize?
   companyType      CompanyType?
-  structure        OrganizationStructure  @default(SINGLE_COUNTRY)
-  country          String                 @default("KE")
-  countries        String[]               @default([])
-  timezone         String                 @default("Africa/Nairobi")
-  subscriptionPlan SubscriptionPlan       @default(TRIAL)
-  createdAt        DateTime               @default(now())
-  updatedAt        DateTime               @updatedAt
+  structure        OrganizationStructure @default(SINGLE_COUNTRY)
+  country          String                @default("KE")
+  countries        String[]              @default([])
+  timezone         String                @default("Africa/Nairobi")
+  subscriptionPlan SubscriptionPlan      @default(TRIAL)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
 
   memberships Membership[]
   domains     OrganizationDomain[]
+  branches    Branch[]
+  departments Department[]
+  employees   Employee[]
 }
 
 /// Email / web domains used to identify a company workspace.
@@ -163,4 +166,106 @@ model Membership {
   @@unique([userId, organizationId])
   @@index([organizationId])
   @@index([userId])
+}
+
+enum BranchType {
+  HEAD_OFFICE
+  REGIONAL_OFFICE
+  BRANCH
+}
+
+enum EmploymentType {
+  PERMANENT
+  CONTRACT
+  CASUAL
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  ON_LEAVE
+  LEFT
+}
+
+// The composite keys below make the database reject links between
+// organizations, and sub-departments outside their parent's branch.
+// NoAction (not Restrict) still lets deleting an organization cascade.
+
+/// A place the organization operates from. Each country has at most one head
+/// office, enforced by a partial unique index in the migration.
+model Branch {
+  id             String     @id @default(cuid())
+  organizationId String
+  name           String
+  type           BranchType @default(BRANCH)
+  country        String
+  city           String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  departments  Department[]
+
+  @@unique([id, organizationId])
+  @@unique([organizationId, name])
+}
+
+/// A department, or a sub-department when parentId is set. Nests to any depth.
+model Department {
+  id             String   @id @default(cuid())
+  organizationId String
+  branchId       String
+  parentId       String?
+  leadId         String?
+  name           String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch       @relation(fields: [branchId, organizationId], references: [id, organizationId], onDelete: NoAction)
+  parent       Department?  @relation("DepartmentTree", fields: [parentId, branchId], references: [id, branchId], onDelete: NoAction)
+  children     Department[] @relation("DepartmentTree")
+  lead         Employee?    @relation("DepartmentLead", fields: [leadId, organizationId], references: [id, organizationId], onDelete: NoAction)
+  employees    Employee[]   @relation("DepartmentEmployees")
+
+  @@unique([id, organizationId])
+  @@unique([id, branchId])
+  @@index([organizationId])
+  @@index([branchId])
+  @@index([parentId])
+}
+
+model Employee {
+  id              String         @id @default(cuid())
+  organizationId  String
+  departmentId    String
+  /// The one primary (solid-line) manager. Empty for the top of the chart.
+  managerId       String?
+  /// Optional second (dotted-line) manager.
+  dottedManagerId String?
+  employeeNumber  String
+  fullName        String
+  email           String?
+  phone           String?
+  jobTitle        String
+  type            EmploymentType
+  status          EmployeeStatus @default(ACTIVE)
+  startDate       DateTime       @db.Date
+  endDate         DateTime?      @db.Date
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  organization  Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  department    Department   @relation("DepartmentEmployees", fields: [departmentId, organizationId], references: [id, organizationId], onDelete: NoAction)
+  manager       Employee?    @relation("Manager", fields: [managerId, organizationId], references: [id, organizationId], onDelete: NoAction)
+  reports       Employee[]   @relation("Manager")
+  dottedManager Employee?    @relation("DottedManager", fields: [dottedManagerId, organizationId], references: [id, organizationId], onDelete: NoAction)
+  dottedReports Employee[]   @relation("DottedManager")
+  leads         Department[] @relation("DepartmentLead")
+
+  @@unique([id, organizationId])
+  @@unique([organizationId, employeeNumber])
+  @@unique([organizationId, email])
+  @@index([departmentId])
+  @@index([managerId])
+  @@index([dottedManagerId])
 }

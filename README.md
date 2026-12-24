@@ -35,6 +35,8 @@ pnpm db:deploy
 pnpm db:seed-superuser
 ```
 
+To try the app with sample data, run `pnpm db:seed-demo`. It adds "Savanna Foods Group (Demo)", a made-up company with branches, departments and employees in four countries. To see it, sign up, then have the platform admin add you to it as an owner.
+
 Use `pnpm db:migrate` only when changing the schema in development.
 
 ```bash

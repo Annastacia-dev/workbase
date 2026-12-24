@@ -13,6 +13,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
+    "db:seed-demo": "tsx --env-file=.env prisma/seed-demo.ts",
     "db:seed-superuser": "tsx --env-file=.env prisma/seed-superuser.ts"
   },
   "pnpm": {

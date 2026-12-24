@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, LayoutDashboard, Users } from "lucide-react";
+import {
+  Building2,
+  LayoutDashboard,
+  MapPin,
+  Network,
+  Users,
+} from "lucide-react";
 
 import { LogoMark } from "@/components/brand/logo";
 import { SidebarAccount } from "@/components/sidebar-account";
@@ -18,6 +24,12 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+
+const PEOPLE_LINKS = [
+  { href: "/dashboard/employees", label: "Employees", icon: Users },
+  { href: "/dashboard/org-chart", label: "Org chart", icon: Network },
+  { href: "/dashboard/structure", label: "Structure", icon: MapPin },
+];
 
 type AppSidebarProps = {
   organizationName: string;
@@ -56,16 +68,19 @@ export function AppSidebar({ organizationName, userEmail }: AppSidebarProps) {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  disabled
-                  className="cursor-not-allowed"
-                >
-                  <Users />
-                  <span>Employees</span>
-                  <span className="ml-auto text-xs">Coming soon</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              {PEOPLE_LINKS.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname.startsWith(item.href)}
+                  >
+                    <Link href={item.href}>
+                      <item.icon />
+                      <span>{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild

@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Banknote, CalendarDays, Users } from "lucide-react";
+import { Banknote, CalendarDays } from "lucide-react";
 
 import {
   canManageOrganization,
+  canManagePeople,
   getCurrentOrg,
 } from "@/lib/auth/get-current-org";
+import { EMPLOYMENT_TYPES } from "@/lib/employees/constants";
 import { membershipRoleLabel } from "@/lib/members/constants";
 import {
   companyTypeLabel,
   countryLabel,
 } from "@/lib/organizations/constants";
+import { getPeopleSummary } from "@/lib/structure/queries";
 import { OrgAvatar } from "@/components/brand/org-avatar";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -28,11 +31,6 @@ export const metadata: Metadata = {
 
 const UPCOMING = [
   {
-    icon: Users,
-    title: "Employees",
-    description: "Records for everyone on your team",
-  },
-  {
     icon: CalendarDays,
     title: "Leave",
     description: "Requests, approvals and balances",
@@ -46,6 +44,20 @@ const UPCOMING = [
 
 export default async function DashboardPage() {
   const { organization, role } = await getCurrentOrg();
+  const summary = await getPeopleSummary();
+  const totals = [
+    {
+      label: "Employees",
+      value: summary.employees,
+      href: "/dashboard/employees",
+    },
+    { label: "Branches", value: summary.branches, href: "/dashboard/structure" },
+    {
+      label: "Departments",
+      value: summary.departments,
+      href: "/dashboard/structure",
+    },
+  ];
   const countries =
     organization.countries.length > 0
       ? organization.countries
@@ -72,6 +84,31 @@ export default async function DashboardPage() {
         title={`Welcome to ${organization.name}`}
         description="Your organization’s home on Workbase."
       />
+
+      <section>
+        <dl className="grid grid-cols-3 divide-x rounded-xl border">
+          {totals.map((item) => (
+            <div key={item.label} className="relative p-4 hover:bg-muted">
+              <dt className="text-sm text-muted-foreground">
+                <Link href={item.href} className="after:absolute after:inset-0">
+                  {item.label}
+                </Link>
+              </dt>
+              <dd className="mt-1 font-heading text-3xl font-bold">
+                {item.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {canManagePeople(role) && summary.employees > 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">
+            {EMPLOYMENT_TYPES.map(
+              (type) =>
+                `${summary.byType[type.value] ?? 0} ${type.label.toLowerCase()}`
+            ).join(" · ")}
+          </p>
+        ) : null}
+      </section>
 
       <Card>
         <CardHeader>
