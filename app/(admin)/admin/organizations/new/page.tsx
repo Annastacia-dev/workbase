@@ -19,20 +19,14 @@ import {
 } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "New organization · Workbase Admin",
+  title: "New organization",
 };
 
 export default function NewOrganizationPage() {
   return (
-    <div className="flex w-full flex-col gap-6">
+    <div className="flex w-full max-w-4xl flex-col gap-6">
       <Breadcrumb>
         <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link href="/admin">Home</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
               <Link href="/admin">All organizations</Link>
@@ -49,9 +43,8 @@ export default function NewOrganizationPage() {
         <CardHeader>
           <CardTitle>Create an organization</CardTitle>
           <CardDescription>
-            This becomes the tenant boundary for people operations. Work through
-            the company profile, countries, and domains before assigning
-            members.
+            Fill in the company’s profile, countries and domains. You can add
+            its members afterwards.
           </CardDescription>
         </CardHeader>
         <CardContent>

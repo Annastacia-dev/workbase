@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Building2, LayoutDashboard, Users } from "lucide-react";
 
-import { signOut } from "@/lib/auth/actions";
-import { Button } from "@/components/ui/button";
+import { LogoMark } from "@/components/brand/logo";
+import { SidebarAccount } from "@/components/sidebar-account";
 import {
   Sidebar,
   SidebarContent,
@@ -30,11 +30,14 @@ export function AppSidebar({ organizationName, userEmail }: AppSidebarProps) {
   return (
     <Sidebar>
       <SidebarHeader className="border-b border-sidebar-border">
-        <div className="flex flex-col gap-0.5 px-2 py-1">
-          <span className="text-sm font-semibold tracking-tight">Workbase</span>
-          <span className="truncate text-xs text-muted-foreground">
-            {organizationName}
-          </span>
+        <div className="flex items-center gap-3 px-2 py-1.5">
+          <LogoMark inverted className="size-9" />
+          <div className="min-w-0">
+            <p className="font-heading text-lg leading-tight font-bold tracking-tight text-white">
+              workbase
+            </p>
+            <p className="truncate text-xs">{organizationName}</p>
+          </div>
         </div>
       </SidebarHeader>
       <SidebarContent>
@@ -56,11 +59,11 @@ export function AppSidebar({ organizationName, userEmail }: AppSidebarProps) {
               <SidebarMenuItem>
                 <SidebarMenuButton
                   disabled
-                  className="cursor-not-allowed text-muted-foreground"
-                  tooltip="Coming soon"
+                  className="cursor-not-allowed"
                 >
                   <Users />
                   <span>Employees</span>
+                  <span className="ml-auto text-xs">Coming soon</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
@@ -70,7 +73,7 @@ export function AppSidebar({ organizationName, userEmail }: AppSidebarProps) {
                 >
                   <Link href="/dashboard/settings/organization">
                     <Building2 />
-                    <span>Organization Settings</span>
+                    <span>Organization settings</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -79,16 +82,7 @@ export function AppSidebar({ organizationName, userEmail }: AppSidebarProps) {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border">
-        <div className="flex flex-col gap-2 px-2 py-1">
-          {userEmail ? (
-            <p className="truncate text-xs text-muted-foreground">{userEmail}</p>
-          ) : null}
-          <form action={signOut}>
-            <Button type="submit" variant="outline" size="sm" className="w-full">
-              Sign out
-            </Button>
-          </form>
-        </div>
+        <SidebarAccount email={userEmail} />
       </SidebarFooter>
     </Sidebar>
   );

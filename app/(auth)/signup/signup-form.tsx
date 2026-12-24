@@ -54,7 +54,7 @@ export function SignupForm() {
       <CardHeader>
         <CardTitle>Create your Workbase account</CardTitle>
         <CardDescription>
-          Start a 14-day trial for your people operations workspace.
+          Sign up first, then a Workbase admin adds you to your organization.
         </CardDescription>
       </CardHeader>
       <CardContent>

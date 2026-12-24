@@ -23,12 +23,12 @@ export default async function DashboardLayout({
       <SidebarInset>
         <header className="flex h-14 items-center gap-2 border-b px-4">
           <SidebarTrigger />
-          <Separator orientation="vertical" className="h-4" />
+          <Separator orientation="vertical" className="h-4 data-vertical:self-center" />
           <span className="text-sm text-muted-foreground">
             {organization.name}
           </span>
         </header>
-        <div className="flex-1 p-6">{children}</div>
+        <div className="flex-1 p-4 sm:p-8">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );
