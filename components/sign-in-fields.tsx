@@ -28,6 +28,7 @@ export function SignInFields({ autoFocus = false }: { autoFocus?: boolean }) {
     defaultValues: {
       email: "",
       password: "",
+      rememberMe: false,
     },
   });
 
@@ -95,6 +96,14 @@ export function SignInFields({ autoFocus = false }: { autoFocus?: boolean }) {
             </FormItem>
           )}
         />
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-4 cursor-pointer accent-primary"
+            {...form.register("rememberMe")}
+          />
+          Remember me for 30 days
+        </label>
         {formError ? (
           <p className="text-sm text-destructive">{formError}</p>
         ) : null}

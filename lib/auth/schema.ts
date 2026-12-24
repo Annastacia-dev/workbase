@@ -16,6 +16,7 @@ export const signupSchema = z.object({
 export const loginSchema = z.object({
   email: z.email("Enter a valid email."),
   password: z.string().min(1, "Enter your password."),
+  rememberMe: z.boolean(),
 });
 
 export type SignupInput = z.infer<typeof signupSchema>;
