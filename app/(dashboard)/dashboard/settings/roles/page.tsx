@@ -68,8 +68,8 @@ export default async function RolesPage() {
         <CardHeader>
           <CardTitle>Members</CardTitle>
           <CardDescription>
-            People who can sign in to {organization.name}. The Workbase team
-            adds and removes them.
+            People who can sign in to {organization.name}. Add people
+            from Invitations. Marking an employee as left ends their access.
           </CardDescription>
         </CardHeader>
         <CardContent>

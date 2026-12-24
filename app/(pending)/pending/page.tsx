@@ -40,8 +40,8 @@ export default async function PendingPage() {
         <CardHeader>
           <CardTitle>Your account is ready</CardTitle>
           <CardDescription>
-            A Workbase admin still needs to add you to your organization. Once
-            they do, sign in again to open your workspace.
+            You’re not part of an organization yet. Ask your company to invite
+            you using this email, then open the link they send.
           </CardDescription>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">

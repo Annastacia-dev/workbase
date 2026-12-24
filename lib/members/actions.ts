@@ -7,12 +7,10 @@ import { requireSuperuser } from "@/lib/auth/superuser";
 import { withTenantContext } from "@/lib/db/tenant-context";
 import { RuleError } from "@/lib/errors";
 import {
-  addMemberSchema,
   removeMemberSchema,
   updateMemberRoleSchema,
 } from "@/lib/members/schema";
 import {
-  addMember,
   removeMember,
   updateMemberRole,
 } from "@/lib/members/service";
@@ -37,19 +35,6 @@ async function runMemberChange(
   revalidatePath("/admin");
   revalidatePath(`/admin/organizations/${organizationId}`);
   return {};
-}
-
-export async function addMemberAction(
-  values: unknown
-): Promise<MemberActionState> {
-  const { user } = await requireSuperuser();
-  const parsed = addMemberSchema.safeParse(values);
-  if (!parsed.success) {
-    return { error: "Enter a valid email and role." };
-  }
-  return runMemberChange(user.id, parsed.data.organizationId, (tx) =>
-    addMember(tx, parsed.data)
-  );
 }
 
 export async function updateMemberRoleAction(

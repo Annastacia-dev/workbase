@@ -53,3 +53,11 @@ export const DEFAULT_ROLES: {
   },
   { name: "Employee", permissions: [] },
 ];
+
+/** The role with the fewest permissions, to suggest for new people. */
+export function leastAccess<
+  T extends { isOwner: boolean; permissions: Permission[] },
+>(roles: T[]): T | undefined {
+  const rank = (role: T) => (role.isOwner ? Infinity : role.permissions.length);
+  return roles.toSorted((a, b) => rank(a) - rank(b))[0];
+}

@@ -64,6 +64,9 @@ model User {
   sessions    Session[]
   accounts    Account[]
 
+  employees       Employee[]
+  sentInvitations Invitation[]
+
   @@index([isSuperuser])
 }
 
@@ -137,6 +140,8 @@ model Organization {
   branches    Branch[]
   departments Department[]
   employees   Employee[]
+
+  invitations Invitation[]
 }
 
 /// Email / web domains used to identify a company workspace.
@@ -168,6 +173,8 @@ model Role {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   memberships  Membership[]
+
+  invitations Invitation[]
 
   @@unique([id, organizationId])
   @@unique([organizationId, name])
@@ -284,10 +291,46 @@ model Employee {
   dottedReports Employee[]   @relation("DottedManager")
   leads         Department[] @relation("DepartmentLead")
 
+  /// The login that belongs to this person, matched by work email.
+  userId String? @db.Uuid
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
   @@unique([id, organizationId])
   @@unique([organizationId, employeeNumber])
   @@unique([organizationId, email])
+  @@unique([organizationId, userId])
   @@index([departmentId])
   @@index([managerId])
   @@index([dottedManagerId])
+}
+
+/// An invitation to join an organization, deleted once it is used or canceled.
+/// Only a hash of the link's token is stored.
+model Invitation {
+  id             String    @id @default(cuid())
+  organizationId String
+  email          String
+  roleId         String
+  tokenHash      String    @unique
+  invitedById    String?   @db.Uuid
+  expiresAt      DateTime
+  /// Set only when the link went to the invited address and to nobody else, so
+  /// using it proves the person owns that address.
+  emailedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId, organizationId], references: [id, organizationId], onDelete: NoAction)
+  invitedBy    User?        @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, email])
+}
+
+/// Counts attempts, such as sign-ins, until resetAt. Keys are hashed.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff } from "lucide-react";
@@ -96,14 +97,22 @@ export function SignInFields({ autoFocus = false }: { autoFocus?: boolean }) {
             </FormItem>
           )}
         />
-        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="size-4 cursor-pointer accent-primary"
-            {...form.register("rememberMe")}
-          />
-          Remember me for 30 days
-        </label>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <label className="flex w-fit cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              className="size-4 cursor-pointer accent-primary"
+              {...form.register("rememberMe")}
+            />
+            Remember me for 30 days
+          </label>
+          <Link
+            href="/forgot-password"
+            className="font-medium underline-offset-4 hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
         {formError ? (
           <p className="text-sm text-destructive">{formError}</p>
         ) : null}

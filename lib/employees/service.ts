@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 
 import type { EmployeeInput } from "@/lib/employees/schema";
 import { RuleError } from "@/lib/errors";
+import { linkEmployees, lockMembers } from "@/lib/members/service";
 import { lockStructure } from "@/lib/structure/service";
 import { withDescendants } from "@/lib/structure/tree";
 
@@ -21,6 +22,20 @@ async function nextEmployeeNumber(tx: Tx, organizationId: string) {
   return `EMP-${String(highest + 1).padStart(4, "0")}`;
 }
 
+/** Ends a leaver's access. Their Workbase account itself is kept. */
+async function removeLogin(tx: Tx, organizationId: string, userId: string) {
+  const where = { organizationId, userId };
+  const owner = await tx.membership.count({
+    where: { ...where, role: { isOwner: true } },
+  });
+  if (owner) {
+    throw new RuleError(
+      "This person is an owner. An owner needs to give them another role first."
+    );
+  }
+  await tx.membership.deleteMany({ where });
+}
+
 /** Creates or updates an employee and returns their id. */
 export async function saveEmployee(
   tx: Tx,
@@ -28,6 +43,7 @@ export async function saveEmployee(
   { id, ...input }: EmployeeInput
 ) {
   await lockStructure(tx, organizationId);
+  await lockMembers(tx, organizationId);
 
   const department = await tx.department.count({
     where: { id: input.departmentId, organizationId },
@@ -36,7 +52,7 @@ export async function saveEmployee(
 
   const people = await tx.employee.findMany({
     where: { organizationId },
-    select: { id: true, managerId: true, status: true, email: true },
+    select: { id: true, managerId: true, status: true, email: true, userId: true },
   });
   if (id && !people.some((person) => person.id === id)) {
     throw new RuleError("This employee no longer exists.");
@@ -85,8 +101,20 @@ export async function saveEmployee(
     });
   }
 
+  const before = people.find((person) => person.id === id);
+  // Someone who has left, or whose email changed, shouldn't get in with an
+  // invitation sent to the old address.
+  if (before?.email && (input.status === "LEFT" || before.email !== input.email)) {
+    await tx.invitation.deleteMany({
+      where: { organizationId, email: before.email },
+    });
+  }
+  const leaving = input.status === "LEFT" && before?.userId;
+  if (leaving) await removeLogin(tx, organizationId, leaving);
+
   const data = {
     ...input,
+    ...(leaving ? { userId: null } : {}),
     email: input.email || null,
     phone: input.phone || null,
     startDate: new Date(input.startDate),
@@ -94,6 +122,7 @@ export async function saveEmployee(
   };
   if (id) {
     await tx.employee.update({ where: { id }, data });
+    await linkEmployees(tx, organizationId);
     return id;
   }
   const employee = await tx.employee.create({
@@ -103,5 +132,6 @@ export async function saveEmployee(
       employeeNumber: await nextEmployeeNumber(tx, organizationId),
     },
   });
+  await linkEmployees(tx, organizationId);
   return employee.id;
 }

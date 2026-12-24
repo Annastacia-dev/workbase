@@ -553,6 +553,12 @@ async function addMembers(organizationId: string) {
         roleId: roleIdFor(role),
       })),
     }),
+    ...missing.map(({ id, name }) =>
+      prisma.employee.updateMany({
+        where: { organizationId, email: emailFor(name), userId: null },
+        data: { userId: id },
+      })
+    ),
   ]);
   console.log(`Added ${missing.length} members.`);
 }

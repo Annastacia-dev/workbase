@@ -1,4 +1,5 @@
 import { getCurrentOrg } from "@/lib/auth/get-current-org";
+import { can } from "@/lib/roles/permissions";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -20,6 +21,7 @@ export default async function DashboardLayout({
         organizationName={organization.name}
         userEmail={user.email}
         isOwner={role.isOwner}
+        canInvite={can(role, "MANAGE_EMPLOYEES")}
       />
       <SidebarInset>
         <header className="flex h-14 items-center gap-2 border-b px-4">

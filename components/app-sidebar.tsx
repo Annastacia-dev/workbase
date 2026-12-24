@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Building2,
   LayoutDashboard,
+  MailPlus,
   MapPin,
   Network,
   ShieldCheck,
@@ -36,12 +37,14 @@ type AppSidebarProps = {
   organizationName: string;
   userEmail: string | null;
   isOwner: boolean;
+  canInvite: boolean;
 };
 
 export function AppSidebar({
   organizationName,
   userEmail,
   isOwner,
+  canInvite,
 }: AppSidebarProps) {
   const pathname = usePathname();
 
@@ -87,6 +90,19 @@ export function AppSidebar({
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
+              {canInvite ? (
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname.startsWith("/dashboard/invitations")}
+                  >
+                    <Link href="/dashboard/invitations">
+                      <MailPlus />
+                      <span>Invitations</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ) : null}
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild

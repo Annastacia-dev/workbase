@@ -5,7 +5,6 @@ import type { Prisma } from "@prisma/client";
 import { lock } from "@/lib/db/lock";
 import { RuleError } from "@/lib/errors";
 import type {
-  AddMemberInput,
   RemoveMemberInput,
   UpdateMemberRoleInput,
 } from "@/lib/members/schema";
@@ -15,7 +14,7 @@ export function lockMembers(tx: Prisma.TransactionClient, organizationId: string
   return lock(tx, `member-org:${organizationId}`);
 }
 
-async function getRole(
+export async function getRole(
   tx: Prisma.TransactionClient,
   organizationId: string,
   roleId: string
@@ -55,9 +54,48 @@ async function assertAnotherOwner(
   }
 }
 
+/**
+ * Links employees who are still working here to the member with the same email.
+ * Call it after a change to either side.
+ */
+export async function linkEmployees(
+  tx: Prisma.TransactionClient,
+  organizationId: string
+) {
+  const unlinked = await tx.employee.findMany({
+    where: {
+      organizationId,
+      userId: null,
+      email: { not: null },
+      status: { not: "LEFT" },
+    },
+    select: { id: true, email: true },
+  });
+  const members = await tx.membership.findMany({
+    where: {
+      organizationId,
+      user: {
+        email: { in: unlinked.map((employee) => employee.email!) },
+        employees: { none: { organizationId } },
+      },
+    },
+    select: { userId: true, user: { select: { email: true } } },
+  });
+  for (const { userId, user } of members) {
+    await tx.employee.updateMany({
+      where: { organizationId, email: user.email, userId: null },
+      data: { userId },
+    });
+  }
+}
+
 export async function addMember(
   tx: Prisma.TransactionClient,
-  { organizationId, email, roleId }: AddMemberInput
+  {
+    organizationId,
+    email,
+    roleId,
+  }: { organizationId: string; email: string; roleId: string }
 ) {
   const organization = await tx.organization.findUnique({
     where: { id: organizationId },
@@ -77,8 +115,19 @@ export async function addMember(
       "No account uses this email. Ask them to sign up first, then add them."
     );
   }
+
+  await createMembership(tx, organizationId, roleId, user);
+}
+
+/** Makes a user a member, and links their employee record if they have one. */
+export async function createMembership(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  roleId: string,
+  user: { id: string; email: string; isSuperuser: boolean }
+) {
   if (user.isSuperuser) {
-    throw new RuleError("Platform admins can't join an organization.");
+    throw new RuleError("Platform admins can’t join an organization.");
   }
 
   // v1 allows one organization per user.
@@ -98,6 +147,10 @@ export async function addMember(
   await tx.membership.create({
     data: { userId: user.id, organizationId, roleId },
   });
+  await tx.invitation.deleteMany({
+    where: { organizationId, email: user.email },
+  });
+  await linkEmployees(tx, organizationId);
 }
 
 export async function updateMemberRole(
@@ -130,5 +183,9 @@ export async function removeMember(
     await assertAnotherOwner(tx, organizationId, membershipId);
   }
 
+  await tx.employee.updateMany({
+    where: { organizationId, userId: membership.userId },
+    data: { userId: null },
+  });
   await tx.membership.delete({ where: { id: membership.id } });
 }

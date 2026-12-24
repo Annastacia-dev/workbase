@@ -65,15 +65,15 @@ export async function listEmployees(filters: EmployeeFilters) {
 }
 
 export async function getEmployee(id: string) {
-  const { organization, role } = await getCurrentOrg();
+  const { organization, role, user } = await getCurrentOrg();
   const canManage = can(role, "MANAGE_EMPLOYEES");
-  const canSeeDetails = can(role, "VIEW_EMPLOYEE_DETAILS");
+  const canSeeAll = can(role, "VIEW_EMPLOYEE_DETAILS");
   const current = { status: { not: "LEFT" } } as const;
   const employee = await prisma.employee.findFirst({
     where: {
       id,
       organizationId: organization.id,
-      ...(canSeeDetails ? {} : current),
+      ...(canSeeAll ? {} : current),
     },
     include: {
       department: { include: { branch: true } },
@@ -85,7 +85,8 @@ export async function getEmployee(id: string) {
   });
   if (!employee) return null;
 
-  const [people, departments] = await Promise.all([
+  const { organizationId, email } = employee;
+  const [people, departments, invitation] = await Promise.all([
     prisma.employee.findMany({
       where: { organizationId: organization.id },
       select: { ...person.select, managerId: true },
@@ -94,14 +95,22 @@ export async function getEmployee(id: string) {
       where: { branchId: employee.department.branchId },
       select: { id: true, name: true, parentId: true },
     }),
+    canManage && email
+      ? prisma.invitation.findUnique({
+          where: { organizationId_email: { organizationId, email } },
+          include: { role: { select: { name: true } } },
+        })
+      : null,
   ]);
   const byId = <T extends { id: string }>(items: T[]) =>
     new Map(items.map((item) => [item.id, item]));
 
   return {
     employee,
+    invitation,
     canManage,
-    canSeeDetails,
+    // Everyone can see their own.
+    canSeeDetails: canSeeAll || employee.userId === user.id,
     managers: pathTo(byId(people), employee.managerId, (p) => p.managerId),
     departmentPath: pathTo(
       byId(departments),

@@ -4,11 +4,9 @@ import { useState, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 
-import { addMemberAction } from "@/lib/members/actions";
-import {
-  addMemberFormSchema,
-  type AddMemberFormInput,
-} from "@/lib/members/schema";
+import type { InviteResult as Result } from "@/lib/invitations/actions";
+import { inviteFormSchema, type InviteInput } from "@/lib/invitations/schema";
+import { InviteResult } from "@/components/invite-result";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -27,40 +25,40 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-type AddMemberFormProps = {
-  organizationId: string;
+type InviteFormProps = {
+  action: (values: unknown) => Promise<Result>;
   roles: { id: string; name: string }[];
   defaultRoleId: string;
-  /** The role to preselect again after someone is added. */
-  nextRoleId: string;
+  /** The role to preselect again after someone is invited. */
+  nextRoleId?: string;
+  /** Set to invite one particular person. */
+  email?: string;
+  /** Only used by platform admins. */
+  organizationId?: string;
 };
 
-export function AddMemberForm({
-  organizationId,
+export function InviteForm({
+  action,
   roles,
   defaultRoleId,
-  nextRoleId,
-}: AddMemberFormProps) {
+  nextRoleId = defaultRoleId,
+  email,
+  organizationId,
+}: InviteFormProps) {
   const [pending, startTransition] = useTransition();
-  const [formError, setFormError] = useState<string>();
-  const [formSuccess, setFormSuccess] = useState<string>();
+  const [result, setResult] = useState<Result>({});
 
-  const form = useForm<AddMemberFormInput>({
-    resolver: zodResolver(addMemberFormSchema),
-    defaultValues: { email: "", roleId: defaultRoleId },
+  const form = useForm<InviteInput>({
+    resolver: zodResolver(inviteFormSchema),
+    defaultValues: { email: email ?? "", roleId: defaultRoleId },
   });
 
-  function onSubmit(values: AddMemberFormInput) {
-    setFormError(undefined);
-    setFormSuccess(undefined);
+  function onSubmit(values: InviteInput) {
+    setResult({});
     startTransition(async () => {
-      const result = await addMemberAction({ ...values, organizationId });
-      if (result.error) {
-        setFormError(result.error);
-        return;
-      }
-      setFormSuccess(`Added ${values.email}.`);
-      form.reset({ email: "", roleId: nextRoleId });
+      const next = await action({ ...values, organizationId });
+      setResult(next);
+      if (!next.error) form.reset({ email: email ?? "", roleId: nextRoleId });
     });
   }
 
@@ -79,6 +77,7 @@ export function AddMemberForm({
                     type="email"
                     autoComplete="off"
                     placeholder="name@company.com"
+                    readOnly={Boolean(email)}
                     {...field}
                   />
                 </FormControl>
@@ -111,18 +110,9 @@ export function AddMemberForm({
             )}
           />
         </div>
-        {formError ? (
-          <p role="alert" className="text-sm text-destructive">
-            {formError}
-          </p>
-        ) : null}
-        {formSuccess ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {formSuccess}
-          </p>
-        ) : null}
+        <InviteResult result={result} />
         <Button type="submit" disabled={pending} className="w-fit">
-          {pending ? "Adding…" : "Add member"}
+          {pending ? "Inviting…" : "Invite"}
         </Button>
       </form>
     </Form>

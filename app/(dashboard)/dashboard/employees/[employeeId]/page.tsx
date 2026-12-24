@@ -8,14 +8,17 @@ import {
   formatDate,
 } from "@/lib/employees/constants";
 import { getEmployee } from "@/lib/employees/queries";
+import { getInvitableRoles, invitationDetail } from "@/lib/invitations/queries";
 import { countryLabel } from "@/lib/organizations/constants";
 import { OrgAvatar } from "@/components/brand/org-avatar";
 import { PageHeader } from "@/components/page-header";
+import { EmployeeInvite } from "@/components/people/employee-invite";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = { title: "Employee" };
 
+type EmployeeResult = NonNullable<Awaited<ReturnType<typeof getEmployee>>>;
 type Person = { id: string; fullName: string; jobTitle: string };
 
 export default async function EmployeePage({
@@ -93,6 +96,20 @@ export default async function EmployeePage({
         </CardContent>
       </Card>
 
+      {canManage && employee.status !== "LEFT" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Workbase login</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <LoginAccess
+              employee={employee}
+              invitation={result.invitation}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card>
         <CardHeader>
           <CardTitle>Reporting line</CardTitle>
@@ -121,6 +138,34 @@ export default async function EmployeePage({
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+async function LoginAccess({
+  employee,
+  invitation,
+}: Pick<EmployeeResult, "employee" | "invitation">) {
+  if (employee.userId) {
+    return <p>{employee.fullName} can sign in to Workbase.</p>;
+  }
+  if (!employee.email) {
+    return (
+      <p className="text-muted-foreground">
+        Add an email to this employee to invite them.
+      </p>
+    );
+  }
+  return (
+    <EmployeeInvite
+      email={employee.email}
+      invitation={
+        invitation && {
+          id: invitation.id,
+          detail: invitationDetail(invitation),
+        }
+      }
+      {...await getInvitableRoles()}
+    />
   );
 }
 
