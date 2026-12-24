@@ -1,21 +1,25 @@
 "use server";
 
+import { APIError } from "better-auth/api";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { getCurrentMembership } from "@/lib/auth/get-current-org";
+import { auth } from "@/lib/auth/auth";
 import { loginSchema, signupSchema } from "@/lib/auth/schema";
 import { isSuperuser } from "@/lib/auth/superuser";
 import { prisma } from "@/lib/db/prisma";
-import { createClient } from "@/lib/supabase/server";
 
 export type AuthActionState = {
   error?: string;
-  message?: string;
   fieldErrors?: Record<string, string[]>;
 };
 
-function siteUrl() {
-  return process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+function authError(error: unknown): AuthActionState {
+  if (error instanceof APIError && error.statusCode < 500) {
+    return { error: error.message };
+  }
+  console.error("Authentication failed", error);
+  return { error: "Something went wrong. Please try again." };
 }
 
 export async function signUp(
@@ -29,39 +33,17 @@ export async function signUp(
     };
   }
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
-    password: parsed.data.password,
-    options: {
-      data: { full_name: parsed.data.fullName },
-      emailRedirectTo: `${siteUrl()}/auth/callback`,
-    },
-  });
-
-  if (error) {
-    return { error: error.message };
-  }
-
-  if (data.user && !data.session) {
-    return {
-      message: "Check your email to confirm your account, then sign in.",
-    };
-  }
-
-  if (data.user) {
-    await prisma.user.upsert({
-      where: { id: data.user.id },
-      create: {
-        id: data.user.id,
+  try {
+    await auth.api.signUpEmail({
+      body: {
+        name: parsed.data.fullName,
         email: parsed.data.email,
-        fullName: parsed.data.fullName,
+        password: parsed.data.password,
       },
-      update: {
-        email: parsed.data.email,
-        fullName: parsed.data.fullName,
-      },
+      headers: await headers(),
     });
+  } catch (error) {
+    return authError(error);
   }
 
   redirect("/pending");
@@ -78,30 +60,30 @@ export async function signIn(
     };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
-    password: parsed.data.password,
-  });
+  let destination: string;
+  try {
+    const { user } = await auth.api.signInEmail({
+      body: parsed.data,
+      headers: await headers(),
+    });
 
-  if (error) {
-    return { error: error.message };
+    if (await isSuperuser(user.id)) {
+      destination = "/admin";
+    } else {
+      const membership = await prisma.membership.findFirst({
+        where: { userId: user.id },
+        select: { id: true },
+      });
+      destination = membership ? "/dashboard" : "/pending";
+    }
+  } catch (error) {
+    return authError(error);
   }
 
-  const membership = await getCurrentMembership();
-  if (!membership) {
-    redirect("/login");
-  }
-
-  if (await isSuperuser(membership.user.id)) {
-    redirect("/admin");
-  }
-
-  redirect(membership.membership ? "/dashboard" : "/pending");
+  redirect(destination);
 }
 
 export async function signOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
+  await auth.api.signOut({ headers: await headers() });
   redirect("/login");
 }

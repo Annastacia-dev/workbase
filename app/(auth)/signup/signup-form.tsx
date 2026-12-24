@@ -29,7 +29,6 @@ import { Input } from "@/components/ui/input";
 export function SignupForm() {
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string>();
-  const [formMessage, setFormMessage] = useState<string>();
 
   const form = useForm<SignupInput>({
     resolver: zodResolver(signupSchema),
@@ -42,14 +41,10 @@ export function SignupForm() {
 
   function onSubmit(values: SignupInput) {
     setFormError(undefined);
-    setFormMessage(undefined);
     startTransition(async () => {
       const result = await signUp(values);
       if (result?.error) {
         setFormError(result.error);
-      }
-      if (result?.message) {
-        setFormMessage(result.message);
       }
     });
   }
@@ -115,9 +110,6 @@ export function SignupForm() {
             />
             {formError ? (
               <p className="text-sm text-destructive">{formError}</p>
-            ) : null}
-            {formMessage ? (
-              <p className="text-sm text-muted-foreground">{formMessage}</p>
             ) : null}
             <Button type="submit" disabled={pending}>
               {pending ? "Creating account…" : "Create account"}
