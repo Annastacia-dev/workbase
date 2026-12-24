@@ -10,9 +10,10 @@
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
-    "db:seed-superuser": "tsx prisma/seed-superuser.ts"
+    "db:seed-superuser": "tsx --env-file=.env prisma/seed-superuser.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -24,8 +25,7 @@
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
     "@prisma/client": "^6.19.3",
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.116.0",
+    "better-auth": "1.7.32",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.2.6",
     "lucide-react": "^1.45.0",

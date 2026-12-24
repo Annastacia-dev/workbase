@@ -1,9 +1,22 @@
-import { type NextRequest } from "next/server";
+import { getSessionCookie } from "better-auth/cookies";
+import { NextResponse, type NextRequest } from "next/server";
 
-import { updateSession } from "@/lib/supabase/proxy";
+const PUBLIC_PATHS = ["/", "/login", "/signup"];
 
-export async function proxy(request: NextRequest) {
-  return updateSession(request);
+/**
+ * Sends visitors without a session cookie to the login page. This only checks
+ * that the cookie exists; pages and actions validate the session itself.
+ */
+export function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  if (PUBLIC_PATHS.includes(pathname) || getSessionCookie(request)) {
+    return NextResponse.next();
+  }
+
+  const loginUrl = new URL("/login", request.url);
+  loginUrl.searchParams.set("next", pathname);
+  return NextResponse.redirect(loginUrl);
 }
 
 export const config = {

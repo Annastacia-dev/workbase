@@ -1,25 +1,22 @@
 import "server-only";
 
-import { createClient } from "@/lib/supabase/server";
+import { cache } from "react";
+import { headers } from "next/headers";
+
+import { auth } from "@/lib/auth/auth";
 
 export type AuthenticatedUser = {
   id: string;
   email: string | null;
 };
 
-export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
+export const getAuthenticatedUser = cache(
+  async (): Promise<AuthenticatedUser | null> => {
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session) {
+      return null;
+    }
 
-  if (error || !data?.claims?.sub) {
-    return null;
+    return { id: session.user.id, email: session.user.email };
   }
-
-  const email =
-    typeof data.claims.email === "string" ? data.claims.email : null;
-
-  return {
-    id: data.claims.sub,
-    email,
-  };
-}
+);

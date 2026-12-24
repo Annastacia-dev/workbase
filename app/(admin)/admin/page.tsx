@@ -54,7 +54,14 @@ export default async function AdminHomePage() {
           {organizations.map((organization) => (
             <Card key={organization.id}>
               <CardHeader>
-                <CardTitle>{organization.name}</CardTitle>
+                <CardTitle>
+                  <Link
+                    href={`/admin/organizations/${organization.id}`}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {organization.name}
+                  </Link>
+                </CardTitle>
                 <CardDescription>
                   <span className="font-mono">{organization.slug}</span>
                   {organization.companyType
