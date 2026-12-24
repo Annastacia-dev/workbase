@@ -9,7 +9,9 @@ import {
   structureLabel,
 } from "@/lib/organizations/constants";
 import { AddMemberForm } from "@/components/add-member-form";
+import { OrgAvatar } from "@/components/brand/org-avatar";
 import { MemberRow } from "@/components/member-row";
+import { PageHeader } from "@/components/page-header";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -27,7 +29,7 @@ import {
 } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Organization · Workbase Admin",
+  title: "Organization",
 };
 
 export default async function AdminOrganizationPage({
@@ -71,13 +73,12 @@ export default async function AdminOrganizationPage({
         </BreadcrumbList>
       </Breadcrumb>
 
-      <div>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">
-          {organization.name}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {details.join(" · ")}
-        </p>
+      <div className="flex items-center gap-4">
+        <OrgAvatar name={organization.name} className="size-14 text-lg" />
+        <PageHeader
+          title={organization.name}
+          description={details.join(" · ")}
+        />
       </div>
 
       <Card>

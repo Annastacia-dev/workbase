@@ -1,68 +1,123 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Banknote, CalendarDays, Users } from "lucide-react";
 
-import { getCurrentOrg } from "@/lib/auth/get-current-org";
+import {
+  canManageOrganization,
+  getCurrentOrg,
+} from "@/lib/auth/get-current-org";
+import { membershipRoleLabel } from "@/lib/members/constants";
+import {
+  companyTypeLabel,
+  countryLabel,
+} from "@/lib/organizations/constants";
+import { OrgAvatar } from "@/components/brand/org-avatar";
+import { PageHeader } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Dashboard · Workbase",
+  title: "Dashboard",
 };
+
+const UPCOMING = [
+  {
+    icon: Users,
+    title: "Employees",
+    description: "Records for everyone on your team",
+  },
+  {
+    icon: CalendarDays,
+    title: "Leave",
+    description: "Requests, approvals and balances",
+  },
+  {
+    icon: Banknote,
+    title: "Payroll",
+    description: "Monthly runs in your local currency",
+  },
+];
 
 export default async function DashboardPage() {
   const { organization, role } = await getCurrentOrg();
+  const countries =
+    organization.countries.length > 0
+      ? organization.countries
+      : [organization.country];
+
+  const details = [
+    { label: "Your role", value: membershipRoleLabel(role) },
+    {
+      label: "Company type",
+      value: organization.companyType
+        ? companyTypeLabel(organization.companyType)
+        : "Not set",
+    },
+    {
+      label: countries.length === 1 ? "Country" : "Countries",
+      value: countries.map(countryLabel).join(", "),
+    },
+    { label: "Timezone", value: organization.timezone.replaceAll("_", " ") },
+  ];
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <div>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">
-          Welcome to {organization.name}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          People operations for this workspace starts here. Employees, payroll,
-          and leave will plug into this tenant next.
-        </p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Organization</CardTitle>
-            <CardDescription>Current tenant</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-1 text-sm">
-            <p>
-              <span className="text-muted-foreground">Slug:</span>{" "}
-              {organization.slug}
-            </p>
-            <p>
-              <span className="text-muted-foreground">Countries:</span>{" "}
-              {organization.countries.length > 0
-                ? organization.countries.join(", ")
-                : organization.country}
-            </p>
-            <p>
-              <span className="text-muted-foreground">Timezone:</span>{" "}
-              {organization.timezone}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Your role</CardTitle>
-            <CardDescription>Membership in this workspace</CardDescription>
-          </CardHeader>
-          <CardContent className="text-sm">
-            <p className="font-medium">{role.replaceAll("_", " ")}</p>
-            <p className="mt-1 text-muted-foreground">
-              Plan: {organization.subscriptionPlan}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+    <div className="mx-auto flex max-w-4xl flex-col gap-8">
+      <PageHeader
+        title={`Welcome to ${organization.name}`}
+        description="Your organization’s home on Workbase."
+      />
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <OrgAvatar name={organization.name} />
+            <CardTitle>{organization.name}</CardTitle>
+          </div>
+          {canManageOrganization(role) ? (
+            <CardAction>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/dashboard/settings/organization">
+                  Edit details
+                </Link>
+              </Button>
+            </CardAction>
+          ) : null}
+        </CardHeader>
+        <CardContent>
+          <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            {details.map((item) => (
+              <div key={item.label}>
+                <dt className="text-muted-foreground">{item.label}</dt>
+                <dd className="mt-0.5 text-base font-medium">{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </CardContent>
+      </Card>
+
+      <section>
+        <h2 className="font-heading text-xl font-semibold">Coming soon</h2>
+        <ul className="mt-3 divide-y border-y">
+          {UPCOMING.map((item) => (
+            <li key={item.title} className="flex items-center gap-4 py-4">
+              <item.icon
+                aria-hidden="true"
+                className="size-5 shrink-0 text-primary"
+              />
+              <div className="text-sm">
+                <p className="font-medium">{item.title}</p>
+                <p className="text-muted-foreground">{item.description}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

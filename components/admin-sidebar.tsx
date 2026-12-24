@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Building2, Plus } from "lucide-react";
 
-import { signOut } from "@/lib/auth/actions";
-import { Button } from "@/components/ui/button";
+import { LogoMark } from "@/components/brand/logo";
+import { SidebarAccount } from "@/components/sidebar-account";
 import {
   Sidebar,
   SidebarContent,
@@ -29,9 +29,14 @@ export function AdminSidebar({ userEmail }: AdminSidebarProps) {
   return (
     <Sidebar>
       <SidebarHeader className="border-b border-sidebar-border">
-        <div className="flex flex-col gap-0.5 px-2 py-1">
-          <span className="text-sm font-semibold tracking-tight">Workbase</span>
-          <span className="text-xs text-muted-foreground">Platform admin</span>
+        <div className="flex items-center gap-3 px-2 py-1.5">
+          <LogoMark inverted className="size-9" />
+          <div className="min-w-0">
+            <p className="font-heading text-lg leading-tight font-bold tracking-tight text-white">
+              workbase
+            </p>
+            <p className="truncate text-xs">Platform admin</p>
+          </div>
         </div>
       </SidebarHeader>
       <SidebarContent>
@@ -63,16 +68,7 @@ export function AdminSidebar({ userEmail }: AdminSidebarProps) {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border">
-        <div className="flex flex-col gap-2 px-2 py-1">
-          {userEmail ? (
-            <p className="truncate text-xs text-muted-foreground">{userEmail}</p>
-          ) : null}
-          <form action={signOut}>
-            <Button type="submit" variant="outline" size="sm" className="w-full">
-              Sign out
-            </Button>
-          </form>
-        </div>
+        <SidebarAccount email={userEmail} />
       </SidebarFooter>
     </Sidebar>
   );

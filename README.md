@@ -55,3 +55,16 @@ pnpm dev
 | `/dashboard/settings/organization` | View/edit org (OWNER/ADMIN) |
 
 Employees, payroll, and leave are out of scope for this pass.
+
+## Brand
+
+The logo is a "w" standing on a base. Files are in `public/brand`: the full logo and mark as SVG, PNG versions of the logo, app icons, and the pattern. In the app, use `Logo` and `LogoMark` from `components/brand/logo.tsx`.
+
+| Color | Hex | Tailwind |
+| --- | --- | --- |
+| Indigo | `#2F3CB3` | `brand`, `primary` |
+| Deep indigo | `#1A2059` | `brand-deep` |
+| Marigold | `#F6B93B` | `sun` |
+| Ink | `#151833` | `foreground` |
+
+Headings use Gabarito and everything else uses Geist. The favicon, Apple icon and share image are in `app/`.

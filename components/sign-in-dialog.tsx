@@ -23,7 +23,7 @@ export function SignInDialog({ children }: { children: ReactNode }) {
         <DialogHeader>
           <DialogTitle>Sign in to Workbase</DialogTitle>
           <DialogDescription>
-            Use the email and password for your organization workspace.
+            Enter your email and password to open your workspace.
           </DialogDescription>
         </DialogHeader>
         <SignInFields autoFocus />

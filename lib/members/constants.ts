@@ -9,3 +9,7 @@ export const MEMBERSHIP_ROLES: {
   { value: "HR_MANAGER", label: "HR manager" },
   { value: "EMPLOYEE", label: "Employee" },
 ];
+
+export function membershipRoleLabel(role: MembershipRole) {
+  return MEMBERSHIP_ROLES.find((item) => item.value === role)?.label ?? role;
+}

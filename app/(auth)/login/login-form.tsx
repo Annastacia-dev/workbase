@@ -16,7 +16,7 @@ export function LoginForm() {
       <CardHeader>
         <CardTitle>Sign in to Workbase</CardTitle>
         <CardDescription>
-          Use the email and password for your organization workspace.
+          Enter your email and password to open your workspace.
         </CardDescription>
       </CardHeader>
       <CardContent>

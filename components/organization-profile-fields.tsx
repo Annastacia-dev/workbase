@@ -176,7 +176,7 @@ export function OrganizationProfileFields({
                         onClick={() => field.onChange(option.value)}
                         className={`rounded-xl border px-4 py-4 text-left transition-colors ${
                           selected
-                            ? "border-neutral-900 bg-neutral-950 text-white"
+                            ? "border-primary bg-primary text-primary-foreground"
                             : "border-border bg-background hover:bg-muted"
                         }`}
                       >
@@ -270,7 +270,7 @@ export function OrganizationProfileFields({
                             >
                               <input
                                 type="checkbox"
-                                className="size-4 accent-neutral-950"
+                                className="size-4 accent-primary"
                                 checked={checked}
                                 disabled={!canEdit || isHq}
                                 onChange={() => toggle(country.value)}

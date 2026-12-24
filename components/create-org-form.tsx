@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Check } from "lucide-react";
 
 import { createOrganization } from "@/lib/organizations/actions";
 import {
@@ -91,17 +92,21 @@ export function CreateOrgForm() {
             const complete = index < step;
             const active = index === step;
             return (
-              <li key={item.id} className="flex items-start gap-3">
+              <li
+                key={item.id}
+                aria-current={active ? "step" : undefined}
+                className="flex items-start gap-3"
+              >
                 <span
                   className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
                     active
-                      ? "bg-neutral-950 text-white"
+                      ? "bg-primary text-primary-foreground"
                       : complete
-                        ? "bg-neutral-900 text-white"
+                        ? "bg-accent text-accent-foreground"
                         : "bg-muted text-muted-foreground"
                   }`}
                 >
-                  {index + 1}
+                  {complete ? <Check className="size-4" /> : index + 1}
                 </span>
                 <div className="min-w-0">
                   <p

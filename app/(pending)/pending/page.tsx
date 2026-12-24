@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getCurrentMembership } from "@/lib/auth/get-current-org";
 import { isSuperuser } from "@/lib/auth/superuser";
 import { signOut } from "@/lib/auth/actions";
+import { AuthShell } from "@/components/brand/auth-shell";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,7 +16,7 @@ import {
 } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Waiting for access · Workbase",
+  title: "Waiting for access",
 };
 
 export default async function PendingPage() {
@@ -34,13 +35,13 @@ export default async function PendingPage() {
   }
 
   return (
-    <div className="flex min-h-full flex-1 items-center justify-center bg-muted/40 px-4 py-12">
-      <Card className="w-full max-w-md">
+    <AuthShell>
+      <Card>
         <CardHeader>
           <CardTitle>Your account is ready</CardTitle>
           <CardDescription>
-            A Workbase admin still needs to add you to an organization. You
-            will be able to sign in to that workspace once they do.
+            A Workbase admin still needs to add you to your organization. Once
+            they do, sign in again to open your workspace.
           </CardDescription>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
@@ -54,6 +55,6 @@ export default async function PendingPage() {
           </form>
         </CardFooter>
       </Card>
-    </div>
+    </AuthShell>
   );
 }
