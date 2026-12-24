@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 
 import { requireSuperuser } from "@/lib/auth/superuser";
 import { withTenantContext } from "@/lib/db/tenant-context";
+import { RuleError } from "@/lib/errors";
 import {
   addMemberSchema,
   removeMemberSchema,
@@ -12,7 +13,6 @@ import {
 } from "@/lib/members/schema";
 import {
   addMember,
-  MemberError,
   removeMember,
   updateMemberRole,
 } from "@/lib/members/service";
@@ -27,7 +27,7 @@ async function runMemberChange(
   try {
     await withTenantContext(userId, change);
   } catch (error) {
-    if (error instanceof MemberError) {
+    if (error instanceof RuleError) {
       return { error: error.message };
     }
     console.error("Member change failed", error);

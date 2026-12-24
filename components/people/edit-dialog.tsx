@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import type { PeopleActionState } from "@/lib/people-action";
+import type { OrgActionState } from "@/lib/org-action";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,8 +16,8 @@ type EditDialogProps = {
   title: string;
   trigger: React.ReactNode;
   children: React.ReactNode;
-  onSave: (data: FormData) => Promise<PeopleActionState>;
-  onDelete?: () => Promise<PeopleActionState>;
+  onSave: (data: FormData) => Promise<OrgActionState>;
+  onDelete?: () => Promise<OrgActionState>;
 };
 
 /** A form in a dialog that stays open, with its values, if saving fails. */
@@ -33,7 +33,7 @@ export function EditDialog({
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
-  function run(change: () => Promise<PeopleActionState>) {
+  function run(change: () => Promise<OrgActionState>) {
     setError(undefined);
     startTransition(async () => {
       const result = await change();

@@ -3,6 +3,7 @@ import "server-only";
 import { requireSuperuser } from "@/lib/auth/superuser";
 import { prisma } from "@/lib/db/prisma";
 import { withTenantContext } from "@/lib/db/tenant-context";
+import { ROLE_ORDER } from "@/lib/roles/queries";
 
 export async function listOrganizations() {
   await requireSuperuser();
@@ -24,9 +25,10 @@ export async function getOrganizationWithMembers(organizationId: string) {
       where: { id: organizationId },
       include: {
         domains: { orderBy: { domain: "asc" } },
+        roles: { orderBy: ROLE_ORDER },
         memberships: {
           orderBy: { createdAt: "asc" },
-          include: { user: { select: { fullName: true, email: true } } },
+          include: { role: true, user: { select: { fullName: true, email: true } } },
         },
       },
     })

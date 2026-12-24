@@ -31,8 +31,15 @@ export default async function EmployeesPage({
     const value = params[key];
     if (typeof value === "string" && value) filters[key] = value;
   }
-  const { employees, branches, total, page, pages, canManage } =
-    await listEmployees(filters);
+  const {
+    employees,
+    branches,
+    total,
+    page,
+    pages,
+    canManage,
+    canSeeDetails,
+  } = await listEmployees(filters);
   const filtered = Boolean(
     filters.q || filters.branch || filters.type || filters.left
   );
@@ -89,7 +96,7 @@ export default async function EmployeesPage({
             </option>
           ))}
         </NativeSelect>
-        {canManage ? (
+        {canSeeDetails ? (
           <>
             <NativeSelect
               name="type"
@@ -154,7 +161,7 @@ export default async function EmployeesPage({
                   </p>
                 </div>
               </div>
-              {canManage ? (
+              {canSeeDetails ? (
                 <div className="w-20 shrink-0 text-right">
                   <p>{employmentTypeLabel(employee.type)}</p>
                   {employee.status !== "ACTIVE" ? (

@@ -2,9 +2,10 @@ import "server-only";
 
 import type { Prisma } from "@prisma/client";
 
-import { canManagePeople, getCurrentOrg } from "@/lib/auth/get-current-org";
+import { getCurrentOrg } from "@/lib/auth/get-current-org";
 import { prisma } from "@/lib/db/prisma";
 import { countryLabel } from "@/lib/organizations/constants";
+import { can } from "@/lib/roles/permissions";
 import { pathTo } from "@/lib/structure/tree";
 
 const CURRENT = { status: { not: "LEFT" } } satisfies Prisma.EmployeeWhereInput;
@@ -35,7 +36,7 @@ export async function getStructure() {
   ]);
   return {
     organization,
-    canManage: canManagePeople(role),
+    canManage: can(role, "MANAGE_STRUCTURE"),
     countries: operatingCountries(organization),
     branches,
     departments,

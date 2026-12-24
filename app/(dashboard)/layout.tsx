@@ -12,13 +12,14 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { organization, user } = await getCurrentOrg();
+  const { organization, role, user } = await getCurrentOrg();
 
   return (
     <SidebarProvider>
       <AppSidebar
         organizationName={organization.name}
         userEmail={user.email}
+        isOwner={role.isOwner}
       />
       <SidebarInset>
         <header className="flex h-14 items-center gap-2 border-b px-4">

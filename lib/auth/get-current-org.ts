@@ -5,7 +5,12 @@ import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/auth/session";
 import { isSuperuser } from "@/lib/auth/superuser";
 import { prisma } from "@/lib/db/prisma";
-import type { Membership, Organization, OrganizationDomain } from "@prisma/client";
+import type {
+  Membership,
+  Organization,
+  OrganizationDomain,
+  Role,
+} from "@prisma/client";
 
 export type CurrentOrganization = Organization & {
   domains: OrganizationDomain[];
@@ -14,7 +19,7 @@ export type CurrentOrganization = Organization & {
 export type CurrentOrgContext = {
   organization: CurrentOrganization;
   membership: Membership;
-  role: Membership["role"];
+  role: Role;
   user: {
     id: string;
     email: string | null;
@@ -30,6 +35,7 @@ export async function getCurrentMembership() {
   const membership = await prisma.membership.findFirst({
     where: { userId: user.id },
     include: {
+      role: true,
       organization: {
         include: { domains: { orderBy: { domain: "asc" } } },
       },
@@ -70,13 +76,4 @@ export async function getCurrentOrg(): Promise<CurrentOrgContext> {
     role: result.membership.role,
     user: result.user,
   };
-}
-
-export function canManageOrganization(role: Membership["role"]) {
-  return role === "OWNER" || role === "ADMIN";
-}
-
-/** Can edit branches, departments and employee records. */
-export function canManagePeople(role: Membership["role"]) {
-  return canManageOrganization(role) || role === "HR_MANAGER";
 }

@@ -21,11 +21,12 @@ enum SubscriptionPlan {
   PRO
 }
 
-enum MembershipRole {
-  OWNER
-  ADMIN
-  HR_MANAGER
-  EMPLOYEE
+/// What a role allows. The owner role can always do everything.
+enum Permission {
+  MANAGE_ORGANIZATION
+  MANAGE_STRUCTURE
+  MANAGE_EMPLOYEES
+  VIEW_EMPLOYEE_DETAILS
 }
 
 enum OrganizationStructure {
@@ -131,6 +132,7 @@ model Organization {
   updatedAt        DateTime              @updatedAt
 
   memberships Membership[]
+  roles       Role[]
   domains     OrganizationDomain[]
   branches    Branch[]
   departments Department[]
@@ -153,19 +155,39 @@ model OrganizationDomain {
 
 /// Join table so a user can belong to multiple orgs later without a rewrite.
 /// v1 assumes one membership per user.
-model Membership {
-  id             String         @id @default(cuid())
-  userId         String         @db.Uuid
+/// A role an organization defines for its own members. Exactly one per
+/// organization is the owner role, enforced by a partial unique index.
+model Role {
+  id             String       @id @default(cuid())
   organizationId String
-  role           MembershipRole
-  createdAt      DateTime       @default(now())
+  name           String
+  permissions    Permission[]
+  isOwner        Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  memberships  Membership[]
+
+  @@unique([id, organizationId])
+  @@unique([organizationId, name])
+}
+
+model Membership {
+  id             String   @id @default(cuid())
+  userId         String   @db.Uuid
+  organizationId String
+  roleId         String
+  createdAt      DateTime @default(now())
 
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId, organizationId], references: [id, organizationId], onDelete: NoAction)
 
   @@unique([userId, organizationId])
   @@index([organizationId])
   @@index([userId])
+  @@index([roleId])
 }
 
 enum BranchType {
