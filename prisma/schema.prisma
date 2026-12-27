@@ -66,6 +66,7 @@ model User {
 
   employees       Employee[]
   sentInvitations Invitation[]
+  masquerades     Masquerade[]
 
   @@index([isSuperuser])
 }
@@ -142,6 +143,7 @@ model Organization {
   employees   Employee[]
 
   invitations Invitation[]
+  masquerades Masquerade[]
 }
 
 /// Email / web domains used to identify a company workspace.
@@ -175,6 +177,7 @@ model Role {
   memberships  Membership[]
 
   invitations Invitation[]
+  masquerades Masquerade[]
 
   @@unique([id, organizationId])
   @@unique([organizationId, name])
@@ -324,6 +327,29 @@ model Invitation {
   invitedBy    User?        @relation(fields: [invitedById], references: [id], onDelete: SetNull)
 
   @@unique([organizationId, email])
+}
+
+/// A platform admin using an organization as one of its roles. Rows are kept as
+/// a record of who went in and when.
+model Masquerade {
+  id             String    @id @default(cuid())
+  /// The sign-in it belongs to, so it never carries over to another device.
+  sessionId      String
+  userId         String    @db.Uuid
+  organizationId String
+  /// Empty once the role is deleted, which also ends the masquerade.
+  roleId         String?
+  roleName       String
+  startedAt      DateTime  @default(now())
+  expiresAt      DateTime
+  endedAt        DateTime?
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role         Role?        @relation(fields: [roleId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId])
+  @@index([organizationId, startedAt])
 }
 
 /// Counts attempts, such as sign-ins, until resetAt. Keys are hashed.

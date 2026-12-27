@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/auth/session";
 import { isSuperuser } from "@/lib/auth/superuser";
 import { prisma } from "@/lib/db/prisma";
+import { findMasquerade } from "@/lib/masquerade/service";
 import type {
   Membership,
   Organization,
@@ -18,7 +19,10 @@ export type CurrentOrganization = Organization & {
 
 export type CurrentOrgContext = {
   organization: CurrentOrganization;
-  membership: Membership;
+  /** Null while a platform admin is masquerading. */
+  membership: Membership | null;
+  /** Set only while a platform admin is masquerading. */
+  masqueradeId?: string;
   role: Role;
   user: {
     id: string;
@@ -52,6 +56,7 @@ export async function getCurrentMembership() {
 /**
  * Resolves the active organization from the authenticated session.
  * Never accepts a client-supplied organizationId.
+ * For a platform admin it is the one they are masquerading in, if any.
  *
  * Import this from every future tenant-scoped module.
  */
@@ -63,7 +68,15 @@ export async function getCurrentOrg(): Promise<CurrentOrgContext> {
   }
 
   if (await isSuperuser(result.user.id)) {
-    redirect("/admin");
+    const masquerade = await findMasquerade(result.user.sessionId);
+    if (!masquerade?.role) redirect("/admin");
+    return {
+      organization: masquerade.organization,
+      membership: null,
+      masqueradeId: masquerade.id,
+      role: masquerade.role,
+      user: result.user,
+    };
   }
 
   if (!result.membership) {

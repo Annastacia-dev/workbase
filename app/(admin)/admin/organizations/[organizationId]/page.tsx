@@ -8,6 +8,7 @@ import {
   adminRenewInvitationAction,
 } from "@/lib/invitations/actions";
 import { invitationDetail } from "@/lib/invitations/queries";
+import { visitTime } from "@/lib/masquerade/visit-time";
 import { updateMemberRoleAction } from "@/lib/members/actions";
 import { getOrganizationWithMembers } from "@/lib/organizations/admin-queries";
 import {
@@ -19,6 +20,7 @@ import { leastAccess } from "@/lib/roles/permissions";
 import { OrgAvatar } from "@/components/brand/org-avatar";
 import { InvitationRow } from "@/components/invitation-row";
 import { InviteForm } from "@/components/invite-form";
+import { MasqueradeForm } from "@/components/masquerade-form";
 import { MemberRow } from "@/components/member-row";
 import { PageHeader } from "@/components/page-header";
 import {
@@ -53,7 +55,7 @@ export default async function AdminOrganizationPage({
     notFound();
   }
 
-  const { invitations, memberships, roles } = organization;
+  const { invitations, masquerades, memberships, roles } = organization;
   const hasOwner = memberships.some((member) => member.role.isOwner);
   const ownerRole = roles.find((role) => role.isOwner) ?? roles[0];
   const basicRole = leastAccess(roles) ?? ownerRole;
@@ -134,6 +136,40 @@ export default async function AdminOrganizationPage({
           </CardContent>
         </Card>
       ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Masquerade</CardTitle>
+          <CardDescription>
+            Use Workbase as someone in {organization.name} would, for up to two
+            hours. Changes you make there are real, and each visit is recorded
+            here.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-6">
+          <MasqueradeForm roles={roleOptions} />
+          {masquerades.length > 0 ? (
+            <div>
+              <h3 className="text-sm font-medium">Recent visits</h3>
+              <ul className="mt-2 divide-y text-sm">
+                {masquerades.map((visit) => (
+                  <li
+                    key={visit.id}
+                    className="flex flex-wrap justify-between gap-x-4 py-2"
+                  >
+                    <span>
+                      {visit.user.fullName} as {visit.roleName}
+                    </span>
+                    <span className="text-muted-foreground tabular-nums">
+                      {visitTime(visit, organization.timezone)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
