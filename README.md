@@ -17,6 +17,8 @@ Shared database, shared schema, `organizationId` discriminator:
 1. **Application:** every tenant-scoped server action and page calls `getCurrentOrg()` from `lib/auth/get-current-org.ts` and scopes Prisma queries with that org id. Never trust a client-supplied `organizationId`.
 2. **Database:** RLS policies in `prisma/migrations/20261224000000_init/migration.sql`, keyed on `SET LOCAL app.current_user_id`. Neon's default owner role bypasses RLS, so these only apply if the app connects as a restricted role.
 
+Platform admins can masquerade in an organization as any of its roles, from its admin page. `getCurrentOrg()` then returns that organization and role, so every page and permission check behaves as it would for a member. It is tied to their sign-in, ends after two hours, and is recorded in the `Masquerade` table. Changes made meanwhile are real.
+
 v1 is one user → one organization. The `Membership` join table is ready for multi-org users later.
 
 ## Setup
@@ -57,8 +59,8 @@ pnpm dev
 | `/verify-email` | Confirm an email address |
 | `/admin` | List organizations (superuser only) |
 | `/admin/organizations/new` | Create an organization |
-| `/admin/organizations/[organizationId]` | Add and remove members, change roles |
-| `/dashboard` | Tenant home |
+| `/admin/organizations/[organizationId]` | Add and remove members, change roles, masquerade |
+| `/dashboard` | Tenant home. Platform admins see it while masquerading |
 | `/dashboard/invitations` | Invite people and manage open invitations |
 | `/dashboard/settings/organization` | View/edit org (OWNER/ADMIN) |
 

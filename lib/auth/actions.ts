@@ -18,9 +18,11 @@ import {
   resetPasswordSchema,
   signupSchema,
 } from "@/lib/auth/schema";
+import { getAuthenticatedUser } from "@/lib/auth/session";
 import { isSuperuser } from "@/lib/auth/superuser";
 import { prisma } from "@/lib/db/prisma";
 import { emailEnabled } from "@/lib/email/send";
+import { endMasquerade } from "@/lib/masquerade/service";
 
 export type AuthActionState = {
   error?: string;
@@ -174,6 +176,8 @@ export async function verifyEmail(token: string): Promise<AuthActionState> {
 }
 
 export async function signOut() {
+  const user = await getAuthenticatedUser();
+  if (user) await endMasquerade(prisma, user.sessionId);
   await auth.api.signOut({ headers: await headers() });
   redirect("/login");
 }

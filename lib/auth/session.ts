@@ -8,6 +8,7 @@ import { auth } from "@/lib/auth/auth";
 export type AuthenticatedUser = {
   id: string;
   email: string | null;
+  sessionId: string;
 };
 
 export const getAuthenticatedUser = cache(
@@ -17,6 +18,10 @@ export const getAuthenticatedUser = cache(
       return null;
     }
 
-    return { id: session.user.id, email: session.user.email };
+    return {
+      id: session.user.id,
+      email: session.user.email,
+      sessionId: session.session.id,
+    };
   }
 );

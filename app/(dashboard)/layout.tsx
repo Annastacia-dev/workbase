@@ -1,6 +1,7 @@
 import { getCurrentOrg } from "@/lib/auth/get-current-org";
 import { can } from "@/lib/roles/permissions";
 import { AppSidebar } from "@/components/app-sidebar";
+import { MasqueradeBanner } from "@/components/masquerade-banner";
 import { Separator } from "@/components/ui/separator";
 import {
   SidebarInset,
@@ -13,7 +14,7 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { organization, role, user } = await getCurrentOrg();
+  const { organization, role, user, masqueradeId } = await getCurrentOrg();
 
   return (
     <SidebarProvider>
@@ -24,6 +25,14 @@ export default async function DashboardLayout({
         canInvite={can(role, "MANAGE_EMPLOYEES")}
       />
       <SidebarInset>
+        {masqueradeId ? (
+          <MasqueradeBanner
+            key={masqueradeId}
+            id={masqueradeId}
+            organizationName={organization.name}
+            roleName={role.name}
+          />
+        ) : null}
         <header className="flex h-14 items-center gap-2 border-b px-4">
           <SidebarTrigger />
           <Separator orientation="vertical" className="h-4 data-vertical:self-center" />
